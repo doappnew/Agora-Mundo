@@ -1,3 +1,5 @@
+import { Charter } from '../charter.tsx';
+import { Dispute } from '../dispute.tsx';
 import { Thread } from './chat.tsx';
 import { COUNTRIES, countryValue, type Zone } from '../zones.ts';
 import { useEffect, useState } from 'react';
@@ -46,6 +48,8 @@ function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   const zone = (i: number, x: Partial<Zone>) => setZones(z => z.map((v, n) => n === i ? { ...v, ...x } : v));
   const options = (current: string) => <><option value="">{t('Choisir un pays')}</option>{current && !COUNTRIES.some(c => c.value === current) && <option value={current}>{current}</option>}{COUNTRIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</>;
   const { busy, run } = useAction();
+  const signed = !!(initial as any).charter_version;
+  const [agreed, setAgreed] = useState(false);
   const { refresh } = useSession();
   const field = (k: keyof typeof EMPTY_STORE, label: string, long = false, required = false) => <label className="block text-xs font-bold">{t(label)}
     {long ? <textarea className="field mt-1" rows={3} value={String(f[k] ?? '')} onChange={e => set({ ...f, [k]: e.target.value })} />
@@ -53,7 +57,7 @@ function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   // À la création, l'identifiant suit le nom tant qu'il n'a pas été modifié à la main.
   const rename = (name: string) => set(x => ({ ...x, name, slug: !initial.slug && x.slug === trimSlug(slugify(x.name)) ? trimSlug(slugify(name)) : x.slug }));
   return (
-    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, slug: trimSlug(f.slug), shipping_fee: Number(zones[0].fee), delivery_zones: zones.map(z => ({ ...z, fee: Number(z.fee) })) }), t('Boutique enregistrée'))) refresh(); }}>
+    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, slug: trimSlug(f.slug), shipping_fee: Number(zones[0].fee), delivery_zones: zones.map(z => ({ ...z, fee: Number(z.fee) })), charter_version: undefined, charterAccepted: signed ? undefined : agreed }), t('Boutique enregistrée'))) refresh(); }}>
       <label className="block text-xs font-bold">{t('Nom commercial')}<input className="field mt-1" required minLength={3} maxLength={60} value={f.name} onChange={e => rename(e.target.value)} /></label>
       <label className="block text-xs font-bold">{t('Identifiant (adresse publique)')}<input className="field mt-1" required minLength={3} autoCapitalize="none" value={f.slug} onChange={e => set({ ...f, slug: slugify(e.target.value) })} />
         <span className="mt-1 block font-normal text-ink/60">{t('Rempli automatiquement. Exemple : infinity-store')}</span></label>
@@ -75,8 +79,9 @@ function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
         </div>)}
         {zones.length < 40 && <button type="button" className="btn-soft !py-1.5" onClick={() => setZones([...zones, { country: '', city: '', fee: 0, delay: '' }])}>+ {t('Ajouter une zone')}</button>}
       </fieldset>
+      {!signed && <Charter accepted={agreed} onChange={setAgreed} />}
       <p className="text-xs text-ink/60 md:col-span-2">{t('Ne saisissez jamais votre phrase secrète ni une clé commençant par S.')}</p>
-      <button className="btn md:col-span-2" disabled={busy}>{t('Enregistrer')}</button>
+      <button className="btn md:col-span-2" disabled={(!signed && !agreed) || busy}>{t('Enregistrer')}</button>
     </form>
   );
 }
@@ -85,7 +90,7 @@ function StoreSettings() {
   const { data, error } = useApi<any>(me?.store ? '/merchant/store' : null);
   if (!me?.store) return <StoreForm initial={EMPTY_STORE} />;
   return <State data={data} error={error}>{() => <><Link className="btn-soft mb-3" to={`/store/${data.slug}`}>{t('Voir ma boutique publique')}</Link>
-    <StoreForm initial={Object.fromEntries(Object.entries(EMPTY_STORE).map(([k, v]) => [k, data[k] ?? v])) as typeof EMPTY_STORE} /></>}</State>;
+    <StoreForm initial={Object.fromEntries(Object.entries(EMPTY_STORE).map(([k, v]) => [k, data[k] ?? v]).concat([['charter_version', data.charter_version]])) as typeof EMPTY_STORE} /></>}</State>;
 }
 
 const NEW = { title: '', category_id: 0, description: '', brand: '', reference: '', condition: 'new', price: '', promo_price: '', attributes: {} as Record<string, string>, delivery_terms: '', images: [] as string[], variants: [{ label: '', stock: 1 }] as { id?: number; label: string; stock: number }[] };
@@ -144,6 +149,19 @@ function Products() {
 }
 
 const NEXT: Record<string, [string, string]> = { paid: ['preparing', 'Accepter et préparer'], preparing: ['shipped', 'Marquer expédiée'], shipped: ['out_for_delivery', 'En cours de livraison'] };
+function Ship({ send, busy }: { send: (body: { tracking?: string; proof?: string }) => void; busy: boolean }) {
+  const [tracking, setTracking] = useState('');
+  const [proof, setProof] = useState<string>();
+  const { run } = useAction();
+  return <div className="space-y-2 rounded-xl bg-cream p-2">
+    <p className="text-xs font-bold">{t('Preuve d’envoi : numéro de suivi ou photo. À faire au plus tard 7 jours après le paiement.')}</p>
+    <input className="field" maxLength={80} value={tracking} onChange={e => setTracking(e.target.value)} placeholder={t('Numéro de suivi')} aria-label={t('Numéro de suivi')} />
+    <input type="file" accept="image/*" className="field" aria-label={t('Photo de l’envoi')} onChange={e => { const file = e.target.files?.[0]; if (file) run(async () => setProof(await uploadImage(file))); }} />
+    {proof && <img src={proof} alt="" className="max-h-24 rounded-lg" />}
+    <button className="btn" disabled={busy || (tracking.trim().length < 4 && !proof)} onClick={() => send({ tracking: tracking.trim() || undefined, proof })}>{t('Marquer expédiée')}</button>
+  </div>;
+}
+
 function Orders() {
   const { data, error, reload } = useApi<any[]>('/merchant/orders');
   const { run, busy } = useAction();
@@ -153,9 +171,12 @@ function Orders() {
     {o.items.map((i: any, n: number) => <p key={n}>{i.quantity} × {i.title} {i.label} — {pi(i.price)}</p>)}
     <p className="text-ink/60">{o.address.name} · {o.address.phone} · {o.address.line}, {o.address.city}, {o.address.country}</p>
     <p>{t('Total')} {pi(Number(o.items_total) + Number(o.shipping_fee))} · {t('Commission')} {pi(o.commission)}</p>
-    <div className="flex gap-2">
-      {NEXT[o.status] && <button className="btn" disabled={busy} onClick={() => { const [s, label] = NEXT[o.status]; const tracking = s === 'shipped' ? prompt(t('Numéro de suivi (facultatif)')) : ''; if (tracking !== null) move(o.id, { status: s, tracking: tracking || undefined }); void label; }}>{t(NEXT[o.status][1])}</button>}
+    {o.status === 'preparing' && <Ship busy={busy} send={body => move(o.id, { status: 'shipped', ...body })} />}
+    {o.status === 'disputed' || o.status === 'refunded' ? <Dispute subId={o.id} /> : null}
+    <div className="flex flex-wrap gap-2">
+      {NEXT[o.status] && NEXT[o.status][0] !== 'shipped' && <button className="btn" disabled={busy} onClick={() => move(o.id, { status: NEXT[o.status][0] })}>{t(NEXT[o.status][1])}</button>}
       {['paid', 'preparing'].includes(o.status) && <button className="btn-soft" onClick={() => { const reason = prompt(t('Motif du refus (le client sera remboursé par l’administration)')); if (reason) move(o.id, { status: 'refused', reason }); }}>{t('Refuser')}</button>}
+      <button className="text-xs underline" onClick={() => { const reason = prompt(t('Que reprochez-vous à cet acheteur ? (10 caractères minimum)')); if (reason) run(() => api(`/merchant/orders/${o.id}/report-buyer`, 'POST', { reason }), t('Signalement envoyé')); }}>{t('Signaler l’acheteur')}</button>
     </div></div>)}</div> : <Empty>{t('Aucune commande pour le moment.')}</Empty>}</State>;
 }
 

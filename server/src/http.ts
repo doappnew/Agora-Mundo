@@ -65,7 +65,7 @@ export const requireSubscription = async (q: Q, userId: number) =>
 export const notify = (q: Q, userId: number, kind: string, data: object = {}) =>
   q('insert into notifications(user_id,kind,data) values($1,$2,$3)', [userId, kind, data]);
 /** Prévient les personnes qui peuvent valider les boutiques. */
-export const notifyReviewers = (q: Q, data: object = {}) => q(`insert into notifications(user_id,kind,data)
-  select distinct user_id,'store_pending',$1::jsonb from user_roles where role in ('super_admin','moderator')`, [JSON.stringify(data)]);
+export const notifyReviewers = (q: Q, data: object = {}, kind = 'store_pending') => q(`insert into notifications(user_id,kind,data)
+  select distinct user_id,$2,$1::jsonb from user_roles where role in ('super_admin','moderator')`, [JSON.stringify(data), kind]);
 export const audit = (q: Q, actor: number | null, action: string, target: string, detail: object = {}) =>
   q('insert into audit_logs(actor_id,action,target,detail) values($1,$2,$3,$4)', [actor, action, target, detail]);

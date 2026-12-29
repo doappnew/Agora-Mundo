@@ -1,3 +1,4 @@
+import { Dispute } from '../dispute.tsx';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
@@ -43,6 +44,8 @@ const Stores = () => <List search path="/admin/stores" row={(s, act) => {
     <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">{[['Pays', s.country], ['Ville', s.city], ['Adresse', s.address], ['Contact', s.contact], ['Description', s.description], ['À propos', s.about],
       ['Zones de livraison', s.delivery_zones.map((z: any) => `${[z.city, z.country].filter(Boolean).join(', ')} : ${z.fee} Pi`).join(' ; ')], ['Portefeuille', s.wallet_address], ['Motif du refus', s.review_note]]
       .filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-ink/60">{t(k)}</dt><dd className="break-all">{v}</dd></div>)}</dl>
+    <p className="w-full rounded-lg bg-cream p-2 text-[13px]">{t('Suivi')} : {s.delivered} {t('livrées')} · {s.disputes} {t('litiges')} · {s.late} {t('retards')} · {s.refunds} {t('remboursées')} · ★ {s.rating ?? '—'}<br />{s.charter_accepted_at ? `✓ ${t('Charte acceptée le')} ${date(s.charter_accepted_at)}` : t('Charte non acceptée')}</p>
+    {s.disputes >= 3 && <p className="w-full font-bold text-coral">⚠ {t('À examiner : 3 litiges ou plus')}</p>}
     {s.verification !== 'verified' && <><button className="btn !py-1.5" onClick={() => review('verified')}>{t('Valider la boutique')}</button>
       <Btn onClick={() => { const note = prompt(t('Motif du refus')); if (note) review('unverified', note); }}>Refuser</Btn></>}
     {s.verification === 'verified' && <Btn onClick={() => review('unverified')}>Retirer la validation</Btn>}
@@ -98,7 +101,7 @@ function Payouts() {
 }
 const Reports = () => <List path="/admin/reports" row={(r, act) => {
   const close = (outcome: string) => { const note = prompt(t('Note de décision')); if (!note) return; const txid = outcome === 'refunded' ? prompt(t('TXID du remboursement déjà effectué')) : undefined; if (txid !== null) act(`/admin/reports/${r.id}`, 'POST', { outcome, note, txid: txid?.trim() }); };
-  return <><Grow><span className="chip">{r.kind === 'dispute' ? t('Litige') : t('Signalement')}</span> @{r.username} · {r.product ?? (r.total && pi(r.total))} <p>{r.reason}</p>{r.resolution && <em>{r.resolution}</em>}</Grow>
+  return <>{r.kind === 'dispute' && <Dispute subId={r.sub_order_id} />}<Grow><span className="chip">{r.kind === 'dispute' ? t('Litige') : r.kind === 'buyer' ? t('Acheteur signalé') : t('Signalement')}</span> {r.kind === 'buyer' ? `@${r.buyer} (${t('par')} ${r.store_name})` : `@${r.username}`} · {r.product ?? (r.total && pi(r.total))}{r.kind === 'dispute' && ` · ${r.store_name}`} <p>{r.reason}</p>{r.resolution && <em>{r.resolution}</em>}</Grow>
     {r.status === 'open' ? (r.kind === 'dispute' ? <><Btn onClick={() => close('delivered')}>Livrée</Btn><Btn onClick={() => close('refunded')}>Remboursée</Btn></> : <><Btn onClick={() => close('resolved')}>Traité</Btn><Btn onClick={() => close('rejected')}>Rejeter</Btn></>) : <span className="chip">{t(r.status === 'resolved' ? 'Traité' : 'Rejeté')}</span>}</>;
 }} />;
 const Users = () => <List search path="/admin/users" row={(u, act) => <><Grow>@{u.username} #{u.id} {u.roles.map((r: string) => <span key={r} className="chip">{r}</span>)} {u.blocked && <span className="chip bg-coral text-white">{t('Bloqué')}</span>}</Grow>

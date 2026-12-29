@@ -1,3 +1,4 @@
+import { flagLate } from '../src/rules.ts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.ts';
 import { connect, migrate, type Db } from '../src/db.ts';
@@ -25,7 +26,7 @@ async function payWithPi(who: string, intent: { ref: number; amount: number }) {
 
 async function openStore(who: string, slug: string) {
   await payWithPi(who, await ok(who, 'POST', '/api/merchant/subscribe', { acceptTerms: true }));
-  const store = await ok(who, 'PUT', '/api/merchant/store', { name: `Boutique ${slug}`, slug, country: 'Bénin', city: 'Cotonou', shipping_fee: 2, wallet_address: 'G' + 'C'.repeat(55) });
+  const store = await ok(who, 'PUT', '/api/merchant/store', { charterAccepted: true, name: `Boutique ${slug}`, slug, country: 'Bénin', city: 'Cotonou', shipping_fee: 2, wallet_address: 'G' + 'C'.repeat(55) });
   expect((await call(null, 'GET', `/api/stores/${slug}`)).status).toBe(404); // invisible tant que non validée
   await ok('admin', 'POST', `/api/admin/stores/${store.id}`, { verification: 'verified' });
   return { ...store, verification: 'verified' };
@@ -90,7 +91,7 @@ describe('parcours complet', () => {
   });
   it('calcule le montant côté serveur et ne marque payé qu’après vérification', async () => {
     await ok('client', 'PUT', '/api/cart', { variantId: variant, quantity: 1 });
-    const intent = await ok('client', 'POST', '/api/checkout', { delivery, amount: 0.001 });
+    const intent = await ok('client', 'POST', '/api/checkout', { acceptRules: true, delivery, amount: 0.001 });
     expect(intent.amount).toBe(102);
     const cheat = pi.create('client', 1, { ref: intent.ref });
     expect((await call('client', 'POST', '/api/payments/approve', { paymentId: cheat })).status).toBe(409);
@@ -138,7 +139,7 @@ describe('parcours complet', () => {
   it('rend le stock quand le paiement est annulé', async () => {
     const stock = async () => (await ok(null, 'GET', `/api/products/${product}`)).variants[0].stock;
     await ok('client', 'PUT', '/api/cart', { variantId: variant, quantity: 2 });
-    const intent = await ok('client', 'POST', '/api/checkout', { delivery });
+    const intent = await ok('client', 'POST', '/api/checkout', { acceptRules: true, delivery });
     expect(await stock()).toBe(0);
     const paymentId = pi.create('client', intent.amount, { ref: intent.ref });
     await ok('client', 'POST', '/api/payments/approve', { paymentId });
@@ -150,7 +151,7 @@ describe('parcours complet', () => {
     const v = (await ok(null, 'GET', `/api/products/${other}`)).variants[0].id;
     await ok('client', 'PUT', '/api/cart', { variantId: v, quantity: 2 });
     await ok('client', 'PUT', '/api/cart', { variantId: variant, quantity: 1 });
-    await payWithPi('client', await ok('client', 'POST', '/api/checkout', { delivery }));
+    await payWithPi('client', await ok('client', 'POST', '/api/checkout', { acceptRules: true, delivery }));
     const [order] = await ok('client', 'GET', '/api/orders');
     expect(order.parts).toHaveLength(2);
     expect((await ok('kofi', 'GET', '/api/merchant/orders'))).toHaveLength(1);
@@ -166,12 +167,28 @@ describe('parcours complet', () => {
     await db.q(`update stores set delivery_zones=$2::jsonb where id=$1`, [s.id, JSON.stringify([{ country: 'Côte d’Ivoire', city: '', fee: 3, delay: '' }, { country: 'Côte d’Ivoire', city: 'Abidjan', fee: 1, delay: '' }])]);
     const [v] = await db.q(`select v.id from product_variants v join products p on p.id=v.product_id where p.store_id=$1 and v.stock>0 and p.status='published' limit 1`, [s.id]);
     await ok('client', 'PUT', '/api/cart', { variantId: Number(v.id), quantity: 1 });
-    const refused = await call('client', 'POST', '/api/checkout', { delivery });
+    const refused = await call('client', 'POST', '/api/checkout', { acceptRules: true, delivery });
     expect(refused.status).toBe(409);
-    const accepted = await ok('client', 'POST', '/api/checkout', { delivery: { ...delivery, country: "cote d'ivoire", city: 'abidjan' } });
+    const accepted = await ok('client', 'POST', '/api/checkout', { acceptRules: true, delivery: { ...delivery, country: "cote d'ivoire", city: 'abidjan' } });
     const [part] = await db.q('select shipping_fee from sub_orders where order_id=$1', [accepted.orderId]);
     expect(Number(part.shipping_fee)).toBe(1);
     await db.q(`update stores set delivery_zones='[]' where id=$1`, [s.id]);
+  });
+
+  it('met en litige une commande non expédiée sous 7 jours, avec un dossier réservé aux parties', async () => {
+    const [v] = await db.q(`select v.id from product_variants v join products p on p.id=v.product_id join stores s on s.id=p.store_id where v.stock>0 and p.status='published' and s.status='active' and s.verification='verified' limit 1`);
+    await ok('client', 'PUT', '/api/cart', { variantId: Number(v.id), quantity: 1 });
+    expect((await call('client', 'POST', '/api/checkout', { delivery })).status).toBe(400); // règles non acceptées
+    const intent = await ok('client', 'POST', '/api/checkout', { acceptRules: true, delivery });
+    await payWithPi('client', intent);
+    await db.q(`update orders set paid_at=now()-interval '8 days' where id=$1`, [intent.orderId]);
+    await db.tx(flagLate);
+    const [part] = await db.q('select id,status from sub_orders where order_id=$1', [intent.orderId]);
+    expect(part.status).toBe('disputed');
+    await ok('client', 'POST', `/api/disputes/${part.id}`, { body: 'Rien reçu' });
+    expect((await ok('admin', 'GET', `/api/disputes/${part.id}`)).messages).toHaveLength(1);
+    const outsider = (await db.q(`select 1 from stores s join users u on u.id=s.owner_id join sub_orders so on so.store_id=s.id where so.id=$1 and u.username='kofi'`, [part.id])).length ? 'awa' : 'kofi';
+    expect((await call(outsider, 'GET', `/api/disputes/${part.id}`)).status).toBe(404);
   });
 
   it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {

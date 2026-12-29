@@ -39,7 +39,13 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
     // Tout le formulaire d'inscription est renvoyé ; les boutiques à examiner viennent en premier.
     return db.q(`select s.id,s.slug,s.name,s.country,s.city,s.address,s.contact,s.description,s.about,s.logo_url,s.wallet_address,
       s.shipping_fee,s.delivery_zones,s.status,s.verification,s.review_note,u.username owner,
-      (select count(*)::int from products where store_id=s.id and status='published') products
+      (select count(*)::int from products where store_id=s.id and status='published') products,
+      s.charter_accepted_at,
+      (select count(*)::int from reports r join sub_orders so on so.id=r.sub_order_id where so.store_id=s.id and r.kind='dispute') disputes,
+      (select count(*)::int from reports r join sub_orders so on so.id=r.sub_order_id where so.store_id=s.id and r.reason like 'Non expédié%') late,
+      (select count(*)::int from sub_orders where store_id=s.id and status='refunded') refunds,
+      (select count(*)::int from sub_orders where store_id=s.id and status='delivered') delivered,
+      (select round(avg(v.rating),1) from reviews v join products p on p.id=v.product_id where p.store_id=s.id) rating
       from stores s join users u on u.id=s.owner_id where s.name ilike '%'||$1||'%' or u.username ilike '%'||$1||'%'
       order by (s.verification='unverified' and s.review_note is null) desc, s.id desc limit 200`, [q]);
   });
@@ -198,8 +204,9 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
 
   app.get('/api/admin/reports', async req => {
     await g.role(req, 'moderator', 'finance');
-    return db.q(`select r.*,u.username,p.title product,so.items_total+so.shipping_fee total,so.status sub_status from reports r join users u on u.id=r.user_id
-      left join products p on p.id=r.product_id left join sub_orders so on so.id=r.sub_order_id order by (r.status='open') desc, r.id desc limit 200`);
+    return db.q(`select r.*,u.username,p.title product,so.items_total+so.shipping_fee total,so.status sub_status,r.sub_order_id,bu.username buyer,st.name store_name from reports r join users u on u.id=r.user_id
+      left join products p on p.id=r.product_id left join sub_orders so on so.id=r.sub_order_id
+      left join orders o on o.id=so.order_id left join users bu on bu.id=o.buyer_id left join stores st on st.id=so.store_id order by (r.status='open') desc, r.id desc limit 200`);
   });
   app.post<P>('/api/admin/reports/:id', async req => {
     const u = await g.role(req, 'moderator', 'finance');

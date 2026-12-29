@@ -1,3 +1,4 @@
+import { openDispute } from './rules.ts';
 import { findZone, zonesOf } from './zones.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -75,7 +76,7 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   /** Tous les montants sont calculés ici ; le navigateur n'envoie que l'adresse. */
   app.post('/api/checkout', async req => {
     const u = await g.user(req);
-    const { delivery } = parse(z.object({ delivery: address }), req.body);
+    const { delivery } = parse(z.object({ delivery: address, acceptRules: z.literal(true, { message: 'Acceptez les règles d’achat pour commander' }) }), req.body);
     await sweep(ctx);
     return db.tx(async q => {
       // Une seule réservation à la fois : on libère la précédente restée sans paiement Pi.
@@ -123,7 +124,7 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.get('/api/orders', async req => db.q(`select o.id,o.total,o.status,o.created_at,
-    (select json_agg(json_build_object('id',so.id,'store',s.name,'storeSlug',s.slug,'status',so.status,'tracking',so.tracking,
+    (select json_agg(json_build_object('id',so.id,'store',s.name,'storeSlug',s.slug,'status',so.status,'tracking',so.tracking,'proof',so.shipping_proof,
        'items',(select json_agg(json_build_object('productId',i.product_id,'title',i.title,'label',i.variant_label,'quantity',i.quantity,'price',i.unit_price)) from order_items i where i.sub_order_id=so.id)) order by so.id)
      from sub_orders so join stores s on s.id=so.store_id where so.order_id=o.id) parts
     from orders o where o.buyer_id=$1 and o.status<>'cancelled' order by o.id desc limit 100`, [(await g.user(req)).id]));
@@ -148,10 +149,7 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
     await db.tx(async q => {
       const s = await ownSub(q, u.id, id(req.params.id));
       if (!['paid', 'preparing', 'shipped', 'out_for_delivery'].includes(s.status)) fail(409, 'Litige impossible à ce stade');
-      await q(`update sub_orders set status='disputed' where id=$1`, [s.id]);
-      await q(`insert into reports(user_id,sub_order_id,kind,reason) values($1,$2,'dispute',$3)`, [u.id, s.id, reason]);
-      const [st] = await q('select owner_id from stores where id=$1', [s.store_id]);
-      await notify(q, st.owner_id, 'dispute', { subOrder: s.id });
+      await openDispute(q, s as any, u.id, reason);
     });
     return { ok: true };
   });

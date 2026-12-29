@@ -1,3 +1,4 @@
+import { CHARTER_VERSION, openDispute } from './rules.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Q } from './db.ts';
@@ -14,6 +15,7 @@ const storeBody = z.object({
   shipping_fee: z.coerce.number().min(0).max(1e6).default(0),
   wallet_address: z.union([z.string().regex(/^G[A-Z2-7]{55}$/, 'Adresse publique Pi invalide (commence par G)'), z.literal('')]).default(''),
   logo_url: media.nullish(), banner_url: media.nullish(),
+  charterAccepted: z.literal(true).optional(),
   delivery_zones: z.array(z.object({ country: z.string().trim().min(2).max(60), city: text(80), fee: z.coerce.number().min(0).max(1e6), delay: text(60) })).max(40).optional(),
 });
 const productBody = z.object({
@@ -56,7 +58,8 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
 
   app.post('/api/media', { bodyLimit: 1_000_000 }, async req => {
     const u = await g.user(req);
-    await requireSubscription(db.q, u.id);
+    const buyer = (await db.q(`select 1 from orders where buyer_id=$1 and status='paid' limit 1`, [u.id])).length > 0;
+    if (!buyer) await requireSubscription(db.q, u.id);
     const { data } = parse(z.object({ data: z.string().max(900_000) }), req.body);
     const bytes = Buffer.from(data, 'base64');
     // Le type est déduit du contenu, jamais de ce qu'annonce le client.
@@ -100,6 +103,10 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
           await q('update stores set review_note=null where id=$1', [s.id]);
           s.review_note = null;
           if (!old || old.review_note || old.verification === 'verified') await notifyReviewers(q, { store: s.name });
+        }
+        if (!s.charter_version || s.charter_version < CHARTER_VERSION) {
+          if (!b.charterAccepted) fail(400, 'Lisez et acceptez la charte des vendeurs avant d’envoyer votre demande');
+          [{ charter_version: s.charter_version }] = await q('update stores set charter_version=$2, charter_accepted_at=now() where id=$1 returning charter_version', [s.id, CHARTER_VERSION]);
         }
         if (b.delivery_zones) [{ delivery_zones: s.delivery_zones }] = await q('update stores set delivery_zones=$2::jsonb where id=$1 returning delivery_zones', [s.id, JSON.stringify(b.delivery_zones)]);
         await reindex(q, 's.id', s.id);
@@ -176,28 +183,39 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
   // Les commandes restent traitables même après expiration de l'abonnement.
   app.get('/api/merchant/orders', async req => {
     const { store } = await g.store(req);
-    return db.q(`select so.id,so.status,so.items_total,so.shipping_fee,so.commission,so.tracking,o.created_at,o.address,u.username customer,
+    return db.q(`select so.id,so.status,so.items_total,so.shipping_fee,so.commission,so.tracking,so.shipping_proof,o.created_at,o.address,u.username customer,
       (select json_agg(json_build_object('title',i.title,'label',i.variant_label,'quantity',i.quantity,'price',i.unit_price)) from order_items i where i.sub_order_id=so.id) items
       from sub_orders so join orders o on o.id=so.order_id join users u on u.id=o.buyer_id
       where so.store_id=$1 and o.status='paid' order by so.id desc limit 200`, [store.id]);
   });
   app.post<{ Params: { id: string } }>('/api/merchant/orders/:id/status', async req => {
     const { user, store } = await g.store(req);
-    const b = parse(z.object({ status: z.enum(['preparing', 'shipped', 'out_for_delivery', 'refused']), tracking: z.string().max(80).optional(), reason: z.string().max(500).optional() }), req.body);
+    const b = parse(z.object({ status: z.enum(['preparing', 'shipped', 'out_for_delivery', 'refused']), tracking: z.string().trim().max(80).optional(), proof: media.optional(), reason: z.string().max(500).optional() }), req.body);
+    if (b.status === 'shipped' && (b.tracking?.length ?? 0) < 4 && !b.proof) fail(400, 'Ajoutez un numéro de suivi ou une photo de l’envoi');
     const from: Record<string, string[]> = { preparing: ['paid'], shipped: ['preparing'], out_for_delivery: ['shipped'], refused: ['paid', 'preparing'] };
     await db.tx(async q => {
       const [s] = await q('select so.*,o.buyer_id from sub_orders so join orders o on o.id=so.order_id where so.id=$1 and so.store_id=$2 for update of so', [id(req.params.id), store.id]);
       if (!s) fail(404, 'Commande introuvable');
       if (!from[b.status].includes(s.status)) fail(409, 'Changement de statut impossible');
-      if (b.status === 'refused') {
-        // Le client a déjà payé : le refus ouvre un litige, l'administration rembourse.
-        await q(`insert into reports(user_id,sub_order_id,kind,reason) values($1,$2,'dispute',$3)`, [user.id, s.id, `Refus du marchand : ${b.reason ?? 'sans précision'}`]);
-      }
+      if (b.proof && !(await q('select 1 from media where id=$1 and owner_id=$2', [b.proof.slice(-36), user.id])).length) fail(400, 'Image non reconnue');
       const next = b.status === 'refused' ? 'disputed' : b.status;
-      await q('update sub_orders set status=$2, tracking=coalesce($3,tracking) where id=$1', [s.id, next, b.tracking ?? null]);
+      // Le client a déjà payé : le refus ouvre un litige, l'administration rembourse.
+      if (b.status === 'refused') await openDispute(q, s as any, user.id, `Refus du marchand : ${b.reason ?? 'sans précision'}`);
+      await q('update sub_orders set status=$2, tracking=coalesce($3,tracking), shipping_proof=coalesce($4,shipping_proof) where id=$1', [s.id, next, b.tracking ?? null, b.proof ?? null]);
       await notify(q, s.buyer_id, 'order_status', { subOrder: s.id, status: next });
       await audit(q, user.id, `order.${next}`, `sub_order:${s.id}`);
     });
+    return { ok: true };
+  });
+
+  app.post<{ Params: { id: string } }>('/api/merchant/orders/:id/report-buyer', async req => {
+    const { user, store } = await g.store(req);
+    const { reason } = parse(z.object({ reason: z.string().trim().min(10).max(1000) }), req.body);
+    const [s] = await db.q(`select so.id from sub_orders so join orders o on o.id=so.order_id where so.id=$1 and so.store_id=$2 and o.status='paid'`, [id(req.params.id), store.id]);
+    if (!s) fail(404, 'Commande introuvable');
+    if ((await db.q(`select 1 from reports where sub_order_id=$1 and kind='buyer' and status='open'`, [s.id])).length) fail(409, 'Signalement déjà envoyé');
+    await db.q(`insert into reports(user_id,sub_order_id,kind,reason) values($1,$2,'buyer',$3)`, [user.id, s.id, reason]);
+    await notifyReviewers(db.q, { store: store.name }, 'buyer_report');
     return { ok: true };
   });
 

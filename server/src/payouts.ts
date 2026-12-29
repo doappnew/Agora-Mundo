@@ -4,6 +4,7 @@ import { Account, Asset, Keypair, Memo, Operation, TransactionBuilder } from '@s
 import type { Ctx } from './http.ts';
 import { balances, releaseFunds } from './finance.ts';
 import { audit, notify } from './http.ts';
+import { flagLate } from './rules.ts';
 
 export const AUTO_CONFIRM_DAYS = { out_for_delivery: 7, shipped: 21 };
 const NETWORK = 'Pi Testnet';
@@ -14,7 +15,7 @@ export const autoConfirm = (ctx: Ctx) => ctx.db.tx(async q => {
   const due = await q(`select so.id, so.store_id from sub_orders so where
       ((so.status='out_for_delivery' and so.status_at < now() - make_interval(days => $1))
     or (so.status='shipped' and so.status_at < now() - make_interval(days => $2)))
-    and not exists(select 1 from reports r where r.sub_order_id=so.id and r.status='open')
+    and not exists(select 1 from reports r where r.sub_order_id=so.id and r.status='open' and r.kind<>'buyer')
     for update of so skip locked limit 100`, [AUTO_CONFIRM_DAYS.out_for_delivery, AUTO_CONFIRM_DAYS.shipped]);
   for (const s of due) {
     await releaseFunds(q, s);
@@ -160,7 +161,7 @@ export function startJobs(ctx: Ctx, log: (e: unknown) => void) {
   const tick = async () => {
     if (busy) return;
     busy = true;
-    try { await autoConfirm(ctx); await runPayouts(ctx); } catch (e) { log(e); }
+    try { await ctx.db.tx(flagLate); await autoConfirm(ctx); await runPayouts(ctx); } catch (e) { log(e); }
     busy = false;
   };
   setInterval(tick, 30_000).unref();
