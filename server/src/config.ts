@@ -10,6 +10,7 @@ const env = z.object({
   PI_HORIZON_URL: z.string().url().default('https://api.testnet.minepi.com'),
   APP_WALLET_ADDRESS: z.string().default(''),
   PI_VALIDATION_KEY: z.string().default(''),
+  STRICT_HEADERS: z.string().default(''),
   APP_NAME: z.string().default('Agora Mundo'),
 });
 export type Config = z.infer<typeof env>;

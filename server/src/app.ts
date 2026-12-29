@@ -17,11 +17,13 @@ import { adminRoutes } from './admin.ts';
 export async function buildApp(config: Config, db: Db) {
   const app = Fastify({ logger: config.NODE_ENV === 'production', trustProxy: (_address: string, hop: number) => hop < 1, bodyLimit: 100_000 });
   const ctx: Ctx = { config, db, pi: piClient(config) };
-  await app.register(helmet, {
-    frameguard: false, // Pi affiche les applications dans un cadre
-    contentSecurityPolicy: { directives: {
-      'script-src': ["'self'", 'https://sdk.minepi.com'], 'img-src': ["'self'", 'data:', 'blob:'],
-      'connect-src': ["'self'", 'https://*.minepi.com'], 'frame-ancestors': ["'self'", 'https://*.minepi.com', 'https://*.pinet.com'],
+  // Désactivés par défaut : ils gênaient le SDK Pi dans Pi Browser. STRICT_HEADERS=1 les réactive.
+  if (config.STRICT_HEADERS === '1') await app.register(helmet, {
+    crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: false, crossOriginResourcePolicy: false, frameguard: false,
+    contentSecurityPolicy: { useDefaults: false, directives: {
+      'default-src': ["'self'"], 'script-src': ["'self'", 'https://sdk.minepi.com'], 'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'], 'connect-src': ["'self'", 'https://*.minepi.com'],
+      'frame-src': ['https://*.minepi.com', 'https://*.pinet.com'], 'frame-ancestors': ["'self'", 'https://*.minepi.com', 'https://*.pinet.com'],
     } },
   });
   await app.register(rateLimit, { max: config.NODE_ENV === 'test' ? 10_000 : 300, timeWindow: '1 minute' });
