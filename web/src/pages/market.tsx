@@ -204,7 +204,7 @@ export function Store() {
           <div className="min-w-0 flex-1"><h1 className="truncate text-2xl">{s.name}</h1><p className="text-xs text-ink/60">{s.city}, {s.country}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>
           {me?.store?.slug !== s.slug && <Link className="btn-soft !px-3 !py-2" to={`/chat/${s.slug}`}>💬 {t('Discuter')}</Link>}
         </div>
-        {chosen && chosen.store_slug === slug && <Link to={`/product/${chosen.id}`} className="block overflow-hidden rounded-xl ring-2 ring-leaf">
+        {chosen && chosen.store_slug === slug && <Link to={`/product/${chosen.id}`} className="block overflow-hidden rounded-xl ring-2 ring-gold">
           {chosen.images[0] && <img src={chosen.images[0]} alt={chosen.title} className="aspect-[4/3] w-full bg-cream object-contain" />}
           <span className="flex items-center gap-3 p-3"><span className="min-w-0 flex-1"><strong className="block text-xl">{pi(chosen.promo_price ?? chosen.price)}</strong><span className="line-clamp-2 text-sm">{chosen.title}</span></span><span className="btn-hot shrink-0 !px-4">{t('Voir')} →</span></span>
         </Link>}

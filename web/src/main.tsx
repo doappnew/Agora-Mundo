@@ -55,7 +55,7 @@ function Layout() {
   const links = [['/', 'Accueil', 'M3 11 12 3l9 8v10h-6v-6H9v6H3z'], ['/markets', 'Catégories', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['/messages', 'Messages', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
     ['/cart', 'Panier', 'M3 4h3l2 11h10l2-8H7M9 20h.01M18 20h.01'], ['/account', 'Mon compte', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 18c1.500-4 10.500-4 12 0']];
   const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores'].some(p => pathname.startsWith(p));
-  const tab = ({ isActive }: { isActive: boolean }) => `border-b-[3px] py-1.5 ${isActive ? 'border-leaf font-extrabold' : 'border-transparent text-ink/70'}`;
+  const tab = ({ isActive }: { isActive: boolean }) => `border-b-[3px] py-1.5 ${isActive ? 'border-ink font-extrabold' : 'border-transparent text-ink/70'}`;
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-40 border-b border-sand bg-white text-ink">

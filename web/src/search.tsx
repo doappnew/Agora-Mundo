@@ -9,9 +9,9 @@ export function Search() {
   const { data } = useApi<any[]>(q.trim().length > 1 ? `/suggest?q=${encodeURIComponent(q.trim())}` : null);
   return (
     <form className="relative" onSubmit={e => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q)}`); setQ(''); }}>
-      <div className="flex items-center gap-1 rounded-full bg-cream p-1 ring-2 ring-leaf/70">
+      <div className="flex items-center gap-1 rounded-full bg-cream p-1 ring-1 ring-sand">
         <input className="min-w-0 flex-1 bg-transparent px-3 text-sm text-ink outline-none" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Produit, boutique, marque…')} aria-label={t('Rechercher')} />
-        <button className="grid h-8 w-11 shrink-0 place-items-center rounded-full bg-leaf text-white" aria-label={t('Rechercher')}>
+        <button className="grid h-8 w-11 shrink-0 place-items-center rounded-full bg-ink text-white" aria-label={t('Rechercher')}>
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></button>
       </div>
       {!!data?.length && q && <ul className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl bg-white text-ink shadow-xl ring-1 ring-sand">
