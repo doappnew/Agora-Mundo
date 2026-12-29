@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @theme {
   --color-ink: #1f1f1f; --color-leaf: #007c8a; --color-coral: #00796b; --color-gold: #17b8c4; --color-cream: #f7f7f7; --color-sand: #e9e9e9;
-  --font-sans: "Manrope Variable", system-ui, sans-serif; --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Roboto Variable", system-ui, sans-serif; --font-display: "Roboto Variable", system-ui, sans-serif;
 }
-@layer base { body { @apply bg-white text-ink font-sans antialiased; } h1,h2,h3 { @apply font-display; } }
+@layer base { body { @apply bg-white text-ink font-sans antialiased; } h1,h2,h3 { @apply font-display font-bold; } }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#009aa8] to-[#00796f] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40; }
 @utility btn-hot { @apply btn from-[#00796f] to-[#00655c] bg-gradient-to-b shadow-md shadow-coral/30; }
 /* Éclat turquoise, entre le vert et le bleu ciel */

@@ -31,7 +31,7 @@ function Conversation() {
   return <div className="mx-auto max-w-2xl space-y-3">
     <h1 className="text-2xl">{store?.name ?? '…'}</h1>
     <p className="text-xs text-ink/60">{t('Discussion privée entre vous et ce vendeur. Ne payez jamais en dehors de l’application.')}</p>
-    <State data={chat.data} error={chat.error}>{() => <Thread messages={chat.data!} mine="client" initial={about ? `${t('Bonjour, je suis intéressé par')} « ${about} ».` : ''}
+    <State data={chat.data} error={chat.error}>{() => <Thread messages={chat.data!} mine="client" initial={about ? `${t('Bonjour, je suis intéressé par')} « ${about} ».` : params.get('devis') ? `${t('Bonjour, je souhaite un devis pour')} ` : ''}
       send={async body => { const ok = await run(() => api(`/messages/${slug}`, 'POST', { body })); if (ok) chat.reload(); else toast(t('Message non envoyé')); return ok; }} />}</State>
   </div>;
 }

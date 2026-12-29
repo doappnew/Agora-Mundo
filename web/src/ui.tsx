@@ -40,14 +40,14 @@ export function ProductCard({ p, to = `/store/${p.store_slug}?produit=${p.id}` }
   const price = Number(p.promo_price ?? p.price);
   const off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
   return (
-    <article className="min-w-0 overflow-hidden rounded-lg bg-white ring-1 ring-sand">
+    <article className="min-w-0 overflow-hidden rounded-lg bg-white">
       <Link to={to} className="block">
-        <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
-        <span className="block space-y-0.5 p-2">
+        <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
+        <span className="block space-y-0.5 px-0.5 pb-2 pt-1.5">
           <span className="line-clamp-2 text-[13px] leading-snug">{p.title}</span>
           {p.rating_count > 0 && <span className="block text-[11px] text-ink/60">★ {Number(p.rating).toFixed(1)} ({p.rating_count})</span>}
           {off > 0 && <span className="block text-[11px] font-bold text-coral">{t('Promo')} −{off} %</span>}
-          <span className="flex flex-wrap items-baseline gap-x-1.5"><strong className="text-base">{pi(price)}</strong>{p.promo_price && <s className="text-[11px] text-ink/40">{pi(p.price)}</s>}</span>
+          <span className="flex flex-wrap items-baseline gap-x-1.5"><strong className="text-[15px]">{pi(price)}</strong>{p.promo_price && <s className="text-[11px] text-ink/40">{pi(p.price)}</s>}</span>
           <span className="block text-[11px] text-ink/60">{p.stock < 1 ? t('Épuisé') : t('Min. : 1 pièce')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</span>
           <span className="block truncate text-[11px] text-ink/50">{p.verification === 'verified' && <strong className="text-leaf">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
         </span>

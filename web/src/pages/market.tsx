@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { date, lang, pi, t } from '../i18n.ts';
@@ -15,22 +15,28 @@ const CategoryTiles = ({ items }: { items: any[] }) => (
       <span className="text-[11px] font-bold leading-tight md:text-xs">{catName(c)}</span></Link>)}
   </div>
 );
-const StoreRow = ({ items }: { items: any[] }) => (
+const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    {items.map(s => <Link key={s.slug} to={`/store/${s.slug}`} className="card flex items-center gap-3 transition hover:shadow-md">
+    {items.map(s => <Link key={s.slug} to={quote ? `/chat/${s.slug}?devis=1` : `/store/${s.slug}`} className="card flex items-center gap-3 transition hover:shadow-md">
       {s.logo_url ? <img src={s.logo_url} alt="" className="size-14 rounded-2xl object-cover" /> : <span className="grid size-14 place-items-center rounded-2xl bg-ink font-display text-2xl text-cream">{s.name[0]}</span>}
       <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{s.city}, {s.country}</span><Verified v={s.verification} /></span></Link>)}
   </div>
 );
-const SHORTCUTS: [string, string, string][] = [['🗂️', 'Explorer par catégories', '/markets'], ['🏪', 'Voir les boutiques', '/stores'], ['💼', 'Vendre sur Agora Mundo', '/become-merchant'], ['📦', 'Suivre mes commandes', '/orders']];
-const TRUST = [['🔒', 'Paiement Pi vérifié', 'Confirmé par le serveur'], ['📦', 'Réception confirmée', 'Avant le règlement du vendeur'], ['⚖️', 'Litiges examinés', 'Par notre équipe']];
+/** Petits pictogrammes colorés des raccourcis. */
+const ICON: Record<string, ReactNode> = {
+  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#00796f" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#bfeeea" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#17b8c4" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#009aa8" /></>,
+  quote: <><circle cx="11" cy="13" r="9" fill="#009aa8" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#00796f" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
+  sell: <><path d="M4 10v11h16V10" fill="#17b8c4" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#00796f" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
+  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#009aa8" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#bfeeea" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
+};
+const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
 const Tile = ({ title, items, to, shine }: { title: string; items: Card[]; to: string; shine: string }) => (
-  <Link to={to} className={`${shine} space-y-2 rounded-xl p-3`}>
-    <h2 className="text-lg leading-tight">{t(title)}</h2>
-    <span className="grid grid-cols-2 gap-1.5">{items.slice(0, 2).map(p => <span key={p.id} className="block min-w-0 overflow-hidden rounded-lg bg-white text-ink">
+  <Link to={to} className={`${shine} block rounded-lg p-2.5`}>
+    <h2 className="mb-2 text-center text-[15px] leading-tight">{t(title)}</h2>
+    <span className="grid grid-cols-2 gap-1">{items.slice(0, 2).map(p => <span key={p.id} className="block min-w-0 overflow-hidden rounded bg-white text-ink">
       <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt="" loading="lazy" className="size-full object-cover" />}</span>
-      <strong className="block truncate px-1.5 py-1 text-[11px]">{pi(p.promo_price ?? p.price)}</strong></span>)}</span>
+      <strong className="block truncate px-1 py-0.5 text-[11px]">{pi(p.promo_price ?? p.price)}</strong></span>)}</span>
   </Link>
 );
 
@@ -38,39 +44,47 @@ export function Home() {
   const { data, error } = useApi<any>('/home');
   const all = useApi<any>('/products?sort=new').data;
   return (
-    <div className="space-y-5">
-      <nav className="no-scrollbar -mx-4 -mt-2 flex gap-2 overflow-x-auto px-4">
-        {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex w-44 shrink-0 items-center gap-2.5 rounded-xl bg-white p-3 ring-1 ring-sand"><span className="text-2xl">{icon}</span><strong className="text-xs leading-tight">{t(label)}</strong></Link>)}
+    <div className="-mx-3 -mt-3 space-y-2">
+      <nav className="no-scrollbar flex gap-1 overflow-x-auto bg-cream px-3 py-2">
+        {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex h-[52px] w-[132px] shrink-0 items-center gap-2 rounded bg-white px-2.5">
+          <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">{ICON[icon]}</svg><strong className="text-[11px] leading-tight">{t(label)}</strong></Link>)}
       </nav>
       <State data={data} error={error}>{() => {
         const promo = !!data.promos.length, row: Card[] = promo ? data.promos : data.popular;
         return <>
-          {row.length > 0 && <section className="space-y-2">
-            <div className="flex items-center justify-between"><div><h2 className="text-xl">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><p className="text-xs text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</p></div>
-              <Link to="/search?sort=popular" aria-label={t('Tout voir')} className="text-2xl">→</Link></div>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-36 shrink-0">
-              <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
-              <strong className="mt-1 block truncate text-sm">{pi(p.promo_price ?? p.price)}</strong>
-              <span className="block truncate text-[11px] text-ink/60">{p.title}</span></Link>)}</div>
+          {row.length > 0 && <section className="bg-white px-3 py-3">
+            <Link to="/search?sort=popular" className="mb-2 flex items-center justify-between"><span><h2 className="text-base leading-tight">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><span className="text-[11px] text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</span></span><span className="text-2xl" aria-label={t('Tout voir')}>→</span></Link>
+            <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[136px] shrink-0">
+              <span className="block size-[136px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
+              <strong className="mt-1.5 block truncate text-[13px]">{pi(p.promo_price ?? p.price)}</strong>
+              <span className="block truncate text-[11px] text-ink/60">{t('Min. : 1 pièce')}</span></Link>)}</div>
           </section>}
-          {data.recent.length > 1 && <div className="grid grid-cols-2 gap-2">
-            <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-blue text-white" />
-            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="shine-gold" />
+          {data.recent.length > 1 && <div className="grid grid-cols-2 gap-2 bg-white px-3 py-3">
+            <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-gold" />
+            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="bg-cream" />
           </div>}
         </>;
       }}</State>
-      <ul className="grid grid-cols-3 gap-2 rounded-xl bg-cream p-3">{TRUST.map(([icon, a, b]) => <li key={a} className="text-center"><span className="text-xl">{icon}</span><strong className="block text-[11px] leading-tight">{t(a)}</strong><span className="block text-[10px] leading-tight text-ink/60">{t(b)}</span></li>)}</ul>
-      {all && <section className="space-y-2">
-        <h2 className="text-xl">{t('Pour vous')}</h2>
-        {all.items.length ? <Grid items={all.items} /> : <div className="space-y-3 rounded-xl p-6 text-center shine-blue text-white">
-          <h3 className="text-xl">{t('Les premières boutiques arrivent')}</h3>
-          <p className="text-sm">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
+      {all && <section className="bg-white px-3 py-3">
+        <h2 className="mb-2 text-base">{t('Pour vous')}</h2>
+        {all.items.length ? <Grid items={all.items} /> : <div className="space-y-3 rounded-lg p-6 text-center shine-gold">
+          <h3 className="text-base">{t('Les premières boutiques arrivent')}</h3>
+          <p className="text-[13px]">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
           <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
-        {all.more && <Link className="btn-soft w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
+        {all.more && <Link className="btn-soft mt-3 w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
       </section>}
-      {!!data?.featured.length && <section className="space-y-2"><h2 className="text-xl">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
+      {!!data?.featured.length && <section className="space-y-2 bg-white px-3 py-3"><h2 className="text-base">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
     </div>
   );
+}
+
+export function World() {
+  const { data, error } = useApi<any[]>('/stores');
+  return <div className="space-y-3"><h1 className="text-xl">{t('Boutiques par pays')}</h1><State data={data} error={error}>{() => {
+    const countries = [...new Set(data!.map(s => s.country as string))].sort((a, b) => a.localeCompare(b));
+    return countries.length ? <div className="grid gap-2">{countries.map(c => <Link key={c} to={`/search?country=${encodeURIComponent(c)}`} className="card flex justify-between"><strong>{c}</strong><span className="text-sm text-ink/60">{data!.filter(s => s.country === c).length} {t('boutique(s)')} ›</span></Link>)}</div>
+      : <Empty>{t('Aucune boutique pour le moment.')}</Empty>;
+  }}</State></div>;
 }
 
 export function Markets() {
@@ -185,7 +199,8 @@ export function Product() {
 
 export function Stores() {
   const { data, error } = useApi<any[]>('/stores');
-  return <div className="space-y-4"><h1 className="text-3xl">{t('Boutiques')}</h1><State data={data} error={error}>{() => data!.length ? <StoreRow items={data!} /> : <Empty>{t('Aucune boutique pour le moment.')}</Empty>}</State></div>;
+  const quote = !!useSearchParams()[0].get('devis');
+  return <div className="space-y-4"><h1 className="text-xl">{t(quote ? 'Demander un devis' : 'Boutiques')}</h1>{quote && <p className="text-sm text-ink/60">{t('Choisissez une boutique et décrivez-lui ce que vous cherchez.')}</p>}<State data={data} error={error}>{() => data!.length ? <StoreRow items={data!} quote={quote} /> : <Empty>{t('Aucune boutique pour le moment.')}</Empty>}</State></div>;
 }
 
 export function Store() {

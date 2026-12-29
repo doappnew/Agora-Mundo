@@ -460,5 +460,12 @@
  "Recevoir : quand le colis arrive, ouvrez « Gérer les commandes » et touchez « J’ai reçu le colis ».": "Receiving: when the parcel arrives, open “Manage orders” and tap “I received the parcel”.",
  "Un problème : avant de confirmer la réception, touchez « Signaler un problème » sur la commande. L’administration examine le litige.": "A problem: before confirming receipt, tap “Report a problem” on the order. The administration reviews the dispute.",
  "Vendre : ouvrez « Comment vendre sur Agora Mundo », créez votre boutique et indiquez vos zones de livraison.": "Selling: open “How to sell on Agora Mundo”, create your store and set your delivery areas.",
- "Ne communiquez jamais votre phrase secrète Pi, à personne.": "Never share your Pi passphrase with anyone."
+ "Ne communiquez jamais votre phrase secrète Pi, à personne.": "Never share your Pi passphrase with anyone.",
+ "Mondial": "Worldwide",
+ "Rechercher un produit": "Search products",
+ "Demander un devis": "Request a quote",
+ "Boutiques par pays": "Stores by country",
+ "boutique(s)": "store(s)",
+ "Choisissez une boutique et décrivez-lui ce que vous cherchez.": "Pick a store and describe what you need.",
+ "Bonjour, je souhaite un devis pour": "Hello, I would like a quote for"
 }
