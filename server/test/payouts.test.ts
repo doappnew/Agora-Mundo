@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { loadConfig } from '../src/config.ts';
 import { connect, migrate, type Db } from '../src/db.ts';
-import { adoptWallet, autoConfirm, payoutKey, runPayouts } from '../src/payouts.ts';
+import { adoptWallet, describeWalletEnv, autoConfirm, payoutKey, runPayouts } from '../src/payouts.ts';
 import { piClient } from '../src/pi.ts';
 import { balances } from '../src/finance.ts';
 import { fakePi } from './fake-pi.ts';
@@ -59,4 +59,9 @@ it('déduit l’adresse publique sans jamais journaliser la clé', () => {
   expect(config.APP_WALLET_ADDRESS).toBe(wallet.publicKey());
   expect(logs.join()).toContain(wallet.publicKey());
   expect(logs.join()).not.toContain(wallet.secret());
+});
+it('indique le nom de la variable contenant la clé, jamais la clé', () => {
+  const s = wallet.secret(), text = describeWalletEnv({ 'WALLET SEED ': s, [s]: 'x', AUTRE: 'y' });
+  expect(text).toContain('"WALLET SEED "');
+  expect(text).not.toContain(s);
 });

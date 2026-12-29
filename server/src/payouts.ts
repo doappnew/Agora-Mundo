@@ -22,6 +22,15 @@ export const autoConfirm = (ctx: Ctx) => ctx.db.tx(async q => {
   }
 });
 
+/** Aide au réglage : indique sous quels NOMS de variables figurent des clés. Aucune valeur n'est écrite. */
+export function describeWalletEnv(env: Record<string, string | undefined>): string {
+  const seed = /S[A-Z2-7]{55}/;
+  const label = (name: string) => seed.test(name) ? '(une clé a été saisie à la place du nom)' : JSON.stringify(name.slice(0, 40));
+  const names = Object.keys(env).filter(n => /wallet|seed/i.test(n) || seed.test(n));
+  const holding = Object.entries(env).filter(([, v]) => seed.test(v ?? '')).map(([n]) => n);
+  return `Variables de portefeuille : ${names.map(label).join(', ') || 'aucune'} ; clé secrète trouvée dans : ${holding.map(label).join(', ') || 'aucune variable'}`;
+}
+
 /** L'adresse publique se déduit de la clé secrète : elle peut être journalisée, la clé jamais.
  *  Si APP_WALLET_ADDRESS est vide, l'adresse déduite est utilisée. */
 export function adoptWallet(config: { APP_WALLET_SEED: string; APP_WALLET_ADDRESS: string }, log: (m: string) => void) {
