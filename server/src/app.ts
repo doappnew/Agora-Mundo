@@ -34,6 +34,8 @@ export async function buildApp(config: Config, db: Db) {
   // Vérification du domaine demandée par le portail développeur Pi.
   if (config.PI_VALIDATION_KEY) app.get('/validation-key.txt', async (_req, reply) => reply.type('text/plain').send(config.PI_VALIDATION_KEY));
   app.get('/api/health', async () => { await db.q('select 1'); return { ok: true }; });
+  // Diagnostic de connexion : le message est seulement journalisé avec l'adresse de la requête.
+  app.get('/api/client-error', async (_req, reply) => reply.code(204).send());
   publicRoutes(app, ctx); customerRoutes(app, ctx); paymentRoutes(app, ctx); merchantRoutes(app, ctx); adminRoutes(app, ctx);
 
   const web = fileURLToPath(new URL('../../web/dist', import.meta.url));

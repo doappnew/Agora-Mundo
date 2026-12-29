@@ -1,4 +1,5 @@
 {
+ "serveur": "server",
  "1. Payez le marchand depuis le portefeuille de l’application. 2. Collez le TXID : il est vérifié sur la blockchain avant d’être enregistré.": "1. Pay the merchant from the app wallet. 2. Paste the TXID: it is verified on the blockchain before being recorded.",
  "APP_WALLET_ADDRESS non configurée": "APP_WALLET_ADDRESS is not configured",
  "Abonnement": "Subscription",

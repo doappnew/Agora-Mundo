@@ -43,16 +43,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const login = async () => {
     if (!window.Pi) { toast(t('Ouvrez l’application dans Pi Browser pour vous connecter.')); return false; }
+    let stage = 'pi';
     try {
       const pending: any[] = [];
       // Hors de Pi Browser, le SDK ne répond jamais : on n'attend pas indéfiniment.
       const auth: any = await Promise.race([window.Pi.authenticate(['username', 'payments'], (p: any) => pending.push(p)),
         new Promise((_, reject) => setTimeout(() => reject(new Error(t('Pi n’a pas répondu. Ouvrez l’application dans Pi Browser.'))), 60_000))]);
+      stage = 'serveur';
       keep((await api<{ token: string }>('/auth/pi', 'POST', { accessToken: auth.accessToken, privacyVersion: PRIVACY_VERSION })).token);
       for (const p of pending) await api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(e => toast(e.message));
       await refresh();
       return true;
-    } catch (e: any) { toast(e.message ?? t('Connexion impossible')); return false; }
+    } catch (e: any) {
+      const message = String(e?.message ?? e ?? t('Connexion impossible'));
+      // Trace du point d'échec (aucun jeton ni identité), pour le diagnostic.
+      fetch(`/api/client-error?${new URLSearchParams({ stage, message: message.slice(0, 200), host: location.host })}`).catch(() => {});
+      toast(`${message} (${stage === 'pi' ? 'Pi' : t('serveur')})`);
+      return false;
+    }
   };
 
   /** Le navigateur transmet les étapes ; seul le serveur décide que c'est payé. */
