@@ -2,7 +2,7 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/fraunces';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { SessionProvider, useApi, useSession } from './api.tsx';
 import { Logo } from './art.tsx';
@@ -12,6 +12,7 @@ import { lang, setLang, t } from './i18n.ts';
 import { Browse, Home, Markets, Product, Stores, Store, Messages } from './pages/market.tsx';
 import { Account, Cart, Favorites, Legal, Orders } from './pages/customer.tsx';
 import { Become, Merchant } from './pages/merchant.tsx';
+import { Chat } from './pages/chat.tsx';
 import { Admin } from './pages/admin.tsx';
 
 function Menu() {
@@ -46,7 +47,10 @@ function Menu() {
 
 function Layout() {
   const { pathname } = useLocation();
+  const nav = useNavigate();
   useEffect(() => { scrollTo(0, 0); }, [pathname]);
+  const detail = ['/product/', '/chat/', '/store/'].some(p => pathname.startsWith(p));
+  const bare = pathname.startsWith('/product/') || pathname.startsWith('/chat/');
   const categories = useApi<any[]>('/categories').data?.filter(c => !c.parent_id) ?? [];
   const links = [['/', 'Accueil', 'M3 11 12 3l9 8v10h-6v-6H9v6H3z'], ['/markets', 'Catégories', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['/messages', 'Messages', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
     ['/cart', 'Panier', 'M3 4h3l2 11h10l2-8H7M9 20h.01M18 20h.01'], ['/account', 'Mon compte', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 18c1.500-4 10.500-4 12 0']];
@@ -56,7 +60,8 @@ function Layout() {
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-40 border-b border-sand bg-white text-ink">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2">
-          <Link to="/" aria-label="Agora Mundo" className="flex shrink-0 items-center gap-1.5 font-display font-bold leading-none"><Logo /><span className="text-sm text-leaf md:text-xl">Agora<br className="md:hidden" /> Mundo</span></Link>
+          {detail && <button className="shrink-0 px-1 text-3xl leading-none" aria-label={t('Retour')} onClick={() => history.length > 1 ? nav(-1) : nav('/')}>‹</button>}
+          <Link to="/" aria-label="Agora Mundo" className="flex shrink-0 items-center gap-1.5 font-display font-bold leading-none"><Logo /><span className={`text-sm text-leaf md:text-xl ${detail ? 'hidden md:inline' : ''}`}>Agora<br className="md:hidden" /> Mundo</span></Link>
           <div className="min-w-0 flex-1"><Search /></div>
           <Link to="/cart" className="hidden size-10 place-items-center rounded-full text-xl hover:bg-sand md:grid" aria-label={t('Panier')}>🛒</Link>
           <Menu />
@@ -82,6 +87,7 @@ function Layout() {
           <Route path="/product/:id" element={<Product />} />
           <Route path="/stores" element={<Stores />} />
           <Route path="/store/:slug" element={<Store />} />
+          <Route path="/chat/:slug" element={<Chat />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
@@ -98,10 +104,10 @@ function Layout() {
         <Link to="/become-merchant">{t('Devenir marchand')}</Link><Link to="/legal/terms">{t('Conditions d’utilisation')}</Link>
         <Link to="/legal/privacy">{t('Confidentialité')}</Link><Link to="/legal/merchants">{t('Conditions marchands')}</Link><Link to="/legal/refunds">{t('Livraison et remboursement')}</Link>
       </footer>
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      {!bare && <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? 'text-leaf' : 'text-ink/60'}`}>
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>{t(label)}</NavLink>)}
-      </nav>
+      </nav>}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { date, lang, pi, t } from '../i18n.ts';
 import { Empty, Grid, Guard, ProductCard, State, Verified, useAction, type Card } from '../ui.tsx';
+import { zonesOf } from '../zones.ts';
 
 const catName = (c: any) => (lang === 'fr' ? c.name_fr : c.name_en);
 
@@ -47,7 +48,7 @@ export function Home() {
           {row.length > 0 && <section className="space-y-2">
             <div className="flex items-center justify-between"><div><h2 className="text-xl">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><p className="text-xs text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</p></div>
               <Link to="/search?sort=popular" aria-label={t('Tout voir')} className="text-2xl">→</Link></div>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{row.map(p => <Link key={p.id} to={`/product/${p.id}`} className="w-36 shrink-0">
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-36 shrink-0">
               <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
               <strong className="mt-1 block truncate text-sm">{pi(p.promo_price ?? p.price)}</strong>
               <span className="block truncate text-[11px] text-ink/60">{p.title}</span></Link>)}</div>
@@ -111,52 +112,71 @@ export function Browse() {
 export function Product() {
   const { id } = useParams();
   const { data: p, error, reload } = useApi<any>(`/products/${id}`);
-  const { me, login } = useSession();
+  const { me, login, toast } = useSession();
   const { busy, run } = useAction();
+  const nav = useNavigate();
   const [variant, setVariant] = useState<number>();
   const [photo, setPhoto] = useState(0);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const signed = async (fn: () => Promise<unknown>, done: string) => { if (me || await login()) await run(fn, done); };
+  const signed = async (fn: () => Promise<unknown>, done?: string) => (me || await login()) ? run(fn, done) : false;
+  const share = async () => {
+    try { if (navigator.share) return await navigator.share({ title: p.title, url: location.href }); await navigator.clipboard.writeText(location.href); toast(t('Lien copié')); }
+    catch (e: any) { if (e.name !== 'AbortError') prompt(t('Copiez ce lien'), location.href); }
+  };
   return (
     <State data={p} error={error}>{() => {
       const v = p.variants.find((x: any) => x.id === variant) ?? p.variants.find((x: any) => x.stock > 0) ?? p.variants[0];
+      const own = !!me?.store && me.store.slug === p.store_slug, soldOut = !v || v.stock < 1;
+      const add = () => signed(() => api('/cart', 'PUT', { variantId: v.id, quantity: 1 }), t('Ajouté au panier'));
       return (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-2">
-            <div className="aspect-square overflow-hidden rounded-3xl bg-sand">{p.images[photo] && <img src={p.images[photo]} alt={p.title} className="size-full object-contain" />}</div>
-            <div className="flex gap-2 overflow-x-auto">{p.images.map((src: string, i: number) => <button key={src} onClick={() => setPhoto(i)} className={`size-16 shrink-0 overflow-hidden rounded-xl ring-2 ${i === photo ? 'ring-coral' : 'ring-transparent'}`}><img src={src} alt="" className="size-full object-cover" /></button>)}</div>
-          </div>
-          <div className="space-y-4">
-            <Link to={`/market/${p.category_slug}`} className="chip">{p.category_name}</Link>
-            <h1 className="text-3xl">{p.title}</h1>
-            <div className="flex items-center gap-2 text-sm"><Link className="font-bold text-leaf underline" to={`/store/${p.store_slug}`}>{p.store_name}</Link><Verified v={p.verification} />{p.rating_count > 0 && <span>★ {Number(p.rating).toFixed(1)} ({p.rating_count})</span>}</div>
-            <div className="flex items-baseline gap-3"><strong className="text-4xl">{pi(p.promo_price ?? p.price)}</strong>{p.promo_price && <s className="text-ink/40">{pi(p.price)}</s>}</div>
-            {v && <>
-              <div className="flex flex-wrap gap-2">{p.variants.filter((x: any) => x.label).map((x: any) => <button key={x.id} onClick={() => setVariant(x.id)} className={x.id === v.id ? 'btn !py-1.5' : 'btn-soft !py-1.5'}>{x.label}</button>)}</div>
-              <p className="text-sm">{v.stock > 0 ? `${v.stock} ${t('disponible(s)')}` : t('Épuisé')}</p>
-              <div className="flex gap-2">
-                <button className="btn-hot flex-1" disabled={busy || v.stock < 1} onClick={() => signed(() => api('/cart', 'PUT', { variantId: v.id, quantity: 1 }), t('Ajouté au panier'))}>{t('Ajouter au panier')}</button>
-                <button className="btn-soft" aria-label={t('Ajouter aux favoris')} onClick={() => signed(() => api(`/favorites/${p.id}`, 'PUT', { on: true }), t('Ajouté aux favoris'))}>♡</button>
-              </div>
-            </>}
-            <Link className="btn-soft w-full" to={`/store/${p.store_slug}`}>🏪 {t('Visiter la boutique')}</Link>
-            <div className="card space-y-2 text-sm">
-              <p className="whitespace-pre-line">{p.description}</p>
-              <dl className="grid grid-cols-2 gap-1">{[[t('Marque'), p.brand], [t('Référence'), p.reference], [t('État'), t(p.condition === 'new' ? 'Neuf' : p.condition === 'used' ? 'Occasion' : 'Reconditionné')], ...Object.entries(p.attributes)].filter(([, x]) => x).map(([k, x]) => <div key={k as string} className="contents"><dt className="text-ink/60">{k as string}</dt><dd>{x as string}</dd></div>)}</dl>
+        <div className="mx-auto max-w-2xl space-y-4 pb-24">
+          <div className="relative -mx-4 -mt-5 bg-cream">
+            <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" onScroll={e => setPhoto(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+              {p.images.map((src: string) => <img key={src} src={src} alt={p.title} className="aspect-square w-full shrink-0 snap-center object-contain" />)}
+              {!p.images.length && <div className="aspect-square w-full" />}
             </div>
-            <div className="card space-y-1 text-sm"><h3 className="text-lg">{t('Livraison et retours')}</h3><p>{t('Frais de livraison')} : {pi(p.shipping_fee)}</p><p className="whitespace-pre-line">{p.delivery_terms || p.shipping_policy}</p><p className="whitespace-pre-line text-ink/60">{p.return_policy}</p></div>
+            {p.images.length > 1 && <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-0.5 text-xs font-bold text-white">{photo + 1} / {p.images.length}</span>}
           </div>
-          <section className="space-y-3 lg:col-span-2">
+          <div className="rounded-xl bg-cream p-4">
+            <p className="flex items-baseline gap-3"><strong className="text-3xl">{pi(p.promo_price ?? p.price)}</strong>{p.promo_price && <s className="text-ink/40">{pi(p.price)}</s>}</p>
+            <p className="text-sm text-ink/60">{soldOut ? t('Épuisé') : `${t('Min. : 1 pièce')} · ${v.stock} ${t('disponible(s)')}`}</p>
+          </div>
+          <div className="flex items-start gap-3">
+            <h1 className="flex-1 text-xl leading-snug">{p.title}</h1>
+            <button className="shrink-0 border-l border-sand pl-3 text-center text-[11px] font-bold" onClick={share}><span className="block text-2xl leading-none">↗</span>{t('Partager')}</button>
+          </div>
+          <p className="text-sm text-ink/60">{p.rating_count > 0 ? `★ ${Number(p.rating).toFixed(1)} (${p.rating_count})` : t('Aucun avis pour le moment.')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</p>
+          {p.variants.some((x: any) => x.label) && <div className="flex flex-wrap gap-2">{p.variants.filter((x: any) => x.label).map((x: any) => <button key={x.id} onClick={() => setVariant(x.id)} className={x.id === v.id ? 'btn !py-1.5' : 'btn-soft !py-1.5'}>{x.label}</button>)}</div>}
+          {!own && <button className="btn-soft w-full" disabled={busy || soldOut} onClick={add}>🛒 {t('Ajouter au panier')}</button>}
+          {own && <p className="card text-sm">{t('Ceci est votre produit.')}</p>}
+          <Link to={`/store/${p.store_slug}`} className="card flex items-center gap-3">
+            {p.logo_url ? <img src={p.logo_url} alt="" className="size-12 rounded-xl object-cover" /> : <span className="grid size-12 place-items-center rounded-xl bg-ink font-bold text-cream">{p.store_name[0]}</span>}
+            <span className="min-w-0 flex-1"><strong className="block truncate">{p.store_name}</strong><span className="block text-xs text-ink/60">{p.city}, {p.country}</span><Verified v={p.verification} /></span><span>›</span>
+          </Link>
+          <div className="card space-y-1 text-sm"><h3 className="text-lg">{t('Zones de livraison')}</h3>
+            {zonesOf(p).map((z, i) => <p key={i} className="flex justify-between gap-3"><span>{z.city ? `${z.city}, ` : ''}{z.country}{z.delay && ` · ${z.delay}`}</span><strong className="shrink-0">{pi(z.fee)}</strong></p>)}
+            <p className="whitespace-pre-line pt-1 text-ink/60">{p.delivery_terms || p.shipping_policy}</p><p className="whitespace-pre-line text-ink/60">{p.return_policy}</p></div>
+          <div className="card space-y-2 text-sm">
+            <p className="whitespace-pre-line">{p.description}</p>
+            <dl className="grid grid-cols-2 gap-1">{[[t('Marque'), p.brand], [t('Référence'), p.reference], [t('État'), t(p.condition === 'new' ? 'Neuf' : p.condition === 'used' ? 'Occasion' : 'Reconditionné')], ...Object.entries(p.attributes)].filter(([, x]) => x).map(([k, x]) => <div key={k as string} className="contents"><dt className="text-ink/60">{k as string}</dt><dd>{x as string}</dd></div>)}</dl>
+          </div>
+          <section className="space-y-3">
             <h2 className="text-2xl">{t('Avis clients')}</h2>
             {p.reviews.map((r: any) => <div key={r.created_at} className="card text-sm"><strong>{'★'.repeat(r.rating)}</strong> @{r.username} · {date(r.created_at)}<p>{r.comment}</p>{r.reply && <p className="mt-2 border-l-4 border-leaf pl-3">{r.reply}</p>}</div>)}
-            {!p.reviews.length && <Empty>{t('Aucun avis pour le moment.')}</Empty>}
-            {me && <form className="card flex flex-wrap gap-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api(`/products/${p.id}/reviews`, 'POST', { rating, comment }), t('Merci pour votre avis'))) reload(); }}>
+            {me && !own && <form className="card flex flex-wrap gap-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api(`/products/${p.id}/reviews`, 'POST', { rating, comment }), t('Merci pour votre avis'))) reload(); }}>
               <select className="field !w-24" value={rating} onChange={e => setRating(Number(e.target.value))} aria-label={t('Note')}>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} ★</option>)}</select>
               <input className="field !w-auto flex-1" value={comment} onChange={e => setComment(e.target.value)} placeholder={t('Votre avis (après livraison)')} /><button className="btn" disabled={busy}>{t('Publier')}</button>
             </form>}
             <button className="text-xs text-ink/50 underline" onClick={() => { const reason = prompt(t('Pourquoi signaler ce produit ?')); if (reason) signed(() => api(`/products/${p.id}/report`, 'POST', { reason }), t('Signalement envoyé')); }}>{t('Signaler ce produit')}</button>
           </section>
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)]">
+            <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 py-2.5">
+              <Link to={`/store/${p.store_slug}`} className="w-20 shrink-0 text-center text-[11px] font-bold"><span className="block text-xl">🏪</span>{t('La boutique')}</Link>
+              {!own && <><Link to={`/chat/${p.store_slug}?p=${encodeURIComponent(p.title)}`} className="btn-soft flex-1 !px-2 !ring-ink">{t('Discuter en ligne')}</Link>
+                <button className="btn-hot flex-1 !px-2" disabled={busy || soldOut} onClick={async () => { if (await add()) nav('/cart'); }}>{t('Acheter')}</button></>}
+            </div>
+          </div>
         </div>
       );
     }}</State>
@@ -170,33 +190,31 @@ export function Stores() {
 
 export function Store() {
   const { slug } = useParams();
+  const chosenId = Number(useSearchParams()[0].get('produit'));
   const { data: s, error } = useApi<any>(`/stores/${slug}`);
   const items = useApi<any>(`/products?store=${slug}`).data?.items as Card[] | undefined;
-  const { me, login } = useSession();
-  const { run, busy } = useAction();
-  const chat = useApi<any[]>(me ? `/messages/${slug}` : null);
-  const [body, setBody] = useState('');
+  const chosen = useApi<any>(chosenId ? `/products/${chosenId}` : null).data;
+  const { me } = useSession();
+  const others = items?.filter(p => p.id !== chosen?.id);
   return (
     <State data={s} error={error}>{() => (
-      <div className="space-y-5">
-        <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-sand">
-          <div className="h-36 shine-blue md:h-56">{s.banner_url && <img src={s.banner_url} alt="" className="size-full object-cover" />}</div>
-          <div className="flex flex-wrap items-center gap-4 p-5">
-            {s.logo_url && <img src={s.logo_url} alt="" className="-mt-14 size-24 rounded-3xl bg-white object-cover ring-4 ring-white" />}
-            <div><h1 className="text-3xl">{s.name}</h1><p className="text-sm text-ink/60">{s.city}, {s.country}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>
-            <p className="w-full text-sm">{s.description}</p>
-          </div>
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          {s.logo_url ? <img src={s.logo_url} alt="" className="size-14 rounded-2xl object-cover" /> : <span className="grid size-14 place-items-center rounded-2xl bg-ink font-display text-2xl text-cream">{s.name[0]}</span>}
+          <div className="min-w-0 flex-1"><h1 className="truncate text-2xl">{s.name}</h1><p className="text-xs text-ink/60">{s.city}, {s.country}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>
+          {me?.store?.slug !== s.slug && <Link className="btn-soft !px-3 !py-2" to={`/chat/${s.slug}`}>💬 {t('Discuter')}</Link>}
         </div>
-        {items?.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.map(p => <ProductCard key={p.id} p={p} />)}</div> : <Empty>{t('Aucun produit publié.')}</Empty>}
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="card space-y-2 text-sm">{[['À propos', s.about], ['Adresse', s.address], ['Contact', s.contact], ['Politique de livraison', s.shipping_policy], ['Politique de retour', s.return_policy]].filter(([, v]) => v).map(([k, v]) => <div key={k}><strong>{t(k)}</strong><p className="whitespace-pre-line">{v}</p></div>)}</div>
-          <div className="card space-y-2 text-sm">
-            <h3 className="text-lg">{t('Contacter le vendeur')}</h3>
-            {!me && <button className="btn" onClick={login}>{t('Se connecter')}</button>}
-            {chat.data?.map(m => <p key={m.created_at} className={`w-fit max-w-[85%] rounded-2xl px-3 py-1.5 ${m.from_store ? 'bg-sand' : 'ml-auto bg-leaf text-white'}`}>{m.body}</p>)}
-            {me && <form className="flex gap-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api(`/messages/${slug}`, 'POST', { body }))) { setBody(''); chat.reload(); } }}><input className="field" value={body} onChange={e => setBody(e.target.value)} placeholder={t('Votre message')} /><button className="btn" disabled={busy || !body.trim()}>{t('Envoyer')}</button></form>}
-          </div>
-        </div>
+        {chosen && chosen.store_slug === slug && <Link to={`/product/${chosen.id}`} className="block overflow-hidden rounded-xl ring-2 ring-leaf">
+          {chosen.images[0] && <img src={chosen.images[0]} alt={chosen.title} className="aspect-[4/3] w-full bg-cream object-contain" />}
+          <span className="flex items-center gap-3 p-3"><span className="min-w-0 flex-1"><strong className="block text-xl">{pi(chosen.promo_price ?? chosen.price)}</strong><span className="line-clamp-2 text-sm">{chosen.title}</span></span><span className="btn-hot shrink-0 !px-4">{t('Voir')} →</span></span>
+        </Link>}
+        {others?.length ? <section className="space-y-2"><h2 className="text-lg">{t(chosen ? 'Autres produits de ce vendeur' : 'Produits de ce vendeur')}</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">{others.map(p => <ProductCard key={p.id} p={p} to={`/product/${p.id}`} />)}</div></section>
+          : items && !chosen && <Empty>{t('Aucun produit publié.')}</Empty>}
+        {s.description && <p className="text-sm">{s.description}</p>}
+        <div className="card space-y-2 text-sm">
+          <div><strong>{t('Zones de livraison')}</strong>{zonesOf({ ...s, shipping_fee: 0 }).map((z, i) => <p key={i}>{z.city ? `${z.city}, ` : ''}{z.country}{z.delay && ` · ${z.delay}`}{s.delivery_zones.length > 0 && ` · ${pi(z.fee)}`}</p>)}</div>
+          {[['À propos', s.about], ['Adresse', s.address], ['Contact', s.contact], ['Politique de livraison', s.shipping_policy], ['Politique de retour', s.return_policy]].filter(([, v]) => v).map(([k, v]) => <div key={k}><strong>{t(k)}</strong><p className="whitespace-pre-line">{v}</p></div>)}</div>
       </div>
     )}</State>
   );
@@ -206,7 +224,7 @@ export function Messages() {
   const { me } = useSession();
   const { data, error } = useApi<any[]>(me ? '/messages' : null);
   return <Guard><div className="space-y-3"><h1 className="text-3xl">{t('Messages')}</h1><State data={data} error={error}>{() => data!.length
-    ? <>{[...data!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(m => <Link key={m.slug} to={`/store/${m.slug}`} className="card flex items-center gap-3">
+    ? <>{[...data!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(m => <Link key={m.slug} to={`/chat/${m.slug}`} className="card flex items-center gap-3">
       {m.logo_url ? <img src={m.logo_url} alt="" className="size-12 rounded-full object-cover" /> : <span className="grid size-12 place-items-center rounded-full bg-sand font-bold">{m.name[0]}</span>}
       <span className="min-w-0 flex-1"><strong className="block truncate">{m.name}</strong><span className="block truncate text-sm text-ink/60">{m.from_store ? '' : `${t('Vous')} : `}{m.body}</span></span>
       <span className="text-[11px] text-ink/50">{date(m.created_at)}</span></Link>)}</>

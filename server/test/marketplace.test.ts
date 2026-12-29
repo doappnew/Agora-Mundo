@@ -158,6 +158,19 @@ describe('parcours complet', () => {
     await ok('admin', 'POST', `/api/admin/reports/${report.id}`, { outcome: 'refunded', note: 'Remboursé au client', txid });
     expect(Number((await ok('kofi', 'GET', '/api/merchant/finance')).balance.pending)).toBe(0);
   });
+  it('ne livre que dans les zones du vendeur, au tarif de la zone', async () => {
+    const [s] = await db.q('select id from stores order by id limit 1');
+    await db.q(`update stores set delivery_zones=$2::jsonb where id=$1`, [s.id, JSON.stringify([{ country: 'Côte d’Ivoire', city: '', fee: 3, delay: '' }, { country: 'Côte d’Ivoire', city: 'Abidjan', fee: 1, delay: '' }])]);
+    const [v] = await db.q(`select v.id from product_variants v join products p on p.id=v.product_id where p.store_id=$1 and v.stock>0 and p.status='published' limit 1`, [s.id]);
+    await ok('client', 'PUT', '/api/cart', { variantId: Number(v.id), quantity: 1 });
+    const refused = await call('client', 'POST', '/api/checkout', { delivery });
+    expect(refused.status).toBe(409);
+    const accepted = await ok('client', 'POST', '/api/checkout', { delivery: { ...delivery, country: "cote d'ivoire", city: 'abidjan' } });
+    const [part] = await db.q('select shipping_fee from sub_orders where order_id=$1', [accepted.orderId]);
+    expect(Number(part.shipping_fee)).toBe(1);
+    await db.q(`update stores set delivery_zones='[]' where id=$1`, [s.id]);
+  });
+
   it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {
     await db.q(`update subscriptions set starts_at=now()-interval '2 month', ends_at=now()-interval '1 day' where user_id=(select id from users where username='awa')`);
     expect((await ok(null, 'GET', '/api/products?store=chez-awa')).items).toEqual([]);

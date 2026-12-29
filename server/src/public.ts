@@ -67,7 +67,7 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
     const pid = id(req.params.id);
     const [p] = await db.q(`select p.id,p.title,p.description,p.brand,p.reference,p.condition,p.price,p.promo_price,p.attributes,
         p.delivery_terms,p.video_url,p.rating,p.rating_count,s.id store_id,s.name store_name,s.slug store_slug,s.verification,
-        s.shipping_fee,s.shipping_policy,s.return_policy,c.name_fr category_name,c.slug category_slug
+        s.shipping_fee,s.shipping_policy,s.return_policy,s.country,s.city,s.logo_url,s.delivery_zones,p.sales,c.name_fr category_name,c.slug category_slug
       from products p join stores s on s.id=p.store_id join categories c on c.id=p.category_id where p.id=$1 and ${VISIBLE}`, [pid]);
     if (!p) fail(404, 'Produit introuvable');
     await db.q('update products set views=views+1 where id=$1', [pid]);
@@ -82,7 +82,7 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
   app.get('/api/stores', async () => db.q(`select s.slug,s.name,s.city,s.country,s.logo_url,s.banner_url,s.verification from stores s
      where s.status='active' order by (s.verification='verified') desc, s.id desc limit 100`));
   app.get<{ Params: { slug: string } }>('/api/stores/:slug', async req => {
-    const [s] = await db.q(`select id,slug,name,description,about,logo_url,banner_url,country,city,address,contact,shipping_policy,return_policy,verification,
+    const [s] = await db.q(`select id,slug,name,description,about,delivery_zones,logo_url,banner_url,country,city,address,contact,shipping_policy,return_policy,verification,
        (select round(avg(r.rating),2) from reviews r join products p on p.id=r.product_id where p.store_id=s.id) rating
        from stores s where slug=$1 and status='active'`, [req.params.slug]);
     return s ?? fail(404, 'Boutique introuvable');

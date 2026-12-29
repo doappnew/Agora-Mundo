@@ -14,6 +14,7 @@ const storeBody = z.object({
   shipping_fee: z.coerce.number().min(0).max(1e6).default(0),
   wallet_address: z.union([z.string().regex(/^G[A-Z2-7]{55}$/, 'Adresse publique Pi invalide (commence par G)'), z.literal('')]).default(''),
   logo_url: media.nullish(), banner_url: media.nullish(),
+  delivery_zones: z.array(z.object({ country: z.string().trim().min(2).max(60), city: text(80), fee: z.coerce.number().min(0).max(1e6), delay: text(60) })).max(40).optional(),
 });
 const productBody = z.object({
   title: z.string().trim().min(3).max(120), category_id: z.number().int(), description: text(5000), brand: text(60),
@@ -94,6 +95,7 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
           await q(`update stores set verification='unverified' where id=$1`, [s.id]);
           s.verification = 'unverified';
         }
+        if (b.delivery_zones) [{ delivery_zones: s.delivery_zones }] = await q('update stores set delivery_zones=$2::jsonb where id=$1 returning delivery_zones', [s.id, JSON.stringify(b.delivery_zones)]);
         await reindex(q, 's.id', s.id);
         await audit(q, u.id, old ? 'store.updated' : 'store.created', `store:${s.id}`, { wallet: s.wallet_address });
         return s;

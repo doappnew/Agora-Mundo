@@ -35,12 +35,13 @@ export function useAction() {
 export interface Card { sales: number; country: string; city: string; since: number; id: number; title: string; price: string; promo_price: string | null; rating: string; rating_count: number; store_name: string; store_slug: string; verification: string; image: string | null; stock: number; only_variant: number | null }
 
 /** Carte produit à la manière des grandes places de marché : photo, titre, prix, puis les détails réels. */
-export function ProductCard({ p }: { p: Card }) {
+/** Par défaut, on entre dans la galerie du vendeur ; depuis la galerie, on ouvre la fiche. */
+export function ProductCard({ p, to = `/store/${p.store_slug}?produit=${p.id}` }: { p: Card; to?: string }) {
   const price = Number(p.promo_price ?? p.price);
   const off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
   return (
     <article className="min-w-0 overflow-hidden rounded-lg bg-white ring-1 ring-sand">
-      <Link to={`/product/${p.id}`} className="block">
+      <Link to={to} className="block">
         <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
         <span className="block space-y-0.5 p-2">
           <span className="line-clamp-2 text-[13px] leading-snug">{p.title}</span>

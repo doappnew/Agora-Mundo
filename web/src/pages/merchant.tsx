@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Thread } from './chat.tsx';
+import { COUNTRIES, countryValue, type Zone } from '../zones.ts';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { Market } from '../art.tsx';
@@ -40,6 +42,9 @@ const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const trimSlug = (s: string) => s.replace(/-+$/, '');
 function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   const [f, set] = useState(initial);
+  const [zones, setZones] = useState<Zone[]>(() => ((initial as any).delivery_zones?.length ? (initial as any).delivery_zones : [{ country: countryValue(initial.country ?? ''), city: '', fee: Number(initial.shipping_fee ?? 0), delay: '' }]));
+  const zone = (i: number, x: Partial<Zone>) => setZones(z => z.map((v, n) => n === i ? { ...v, ...x } : v));
+  const options = (current: string) => <><option value="">{t('Choisir un pays')}</option>{current && !COUNTRIES.some(c => c.value === current) && <option value={current}>{current}</option>}{COUNTRIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</>;
   const { busy, run } = useAction();
   const { refresh } = useSession();
   const field = (k: keyof typeof EMPTY_STORE, label: string, long = false, required = false) => <label className="block text-xs font-bold">{t(label)}
@@ -48,16 +53,28 @@ function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   // À la création, l'identifiant suit le nom tant qu'il n'a pas été modifié à la main.
   const rename = (name: string) => set(x => ({ ...x, name, slug: !initial.slug && x.slug === trimSlug(slugify(x.name)) ? trimSlug(slugify(name)) : x.slug }));
   return (
-    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, slug: trimSlug(f.slug), shipping_fee: Number(f.shipping_fee) }), t('Boutique enregistrée'))) refresh(); }}>
+    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, slug: trimSlug(f.slug), shipping_fee: Number(zones[0].fee), delivery_zones: zones.map(z => ({ ...z, fee: Number(z.fee) })) }), t('Boutique enregistrée'))) refresh(); }}>
       <label className="block text-xs font-bold">{t('Nom commercial')}<input className="field mt-1" required minLength={3} maxLength={60} value={f.name} onChange={e => rename(e.target.value)} /></label>
       <label className="block text-xs font-bold">{t('Identifiant (adresse publique)')}<input className="field mt-1" required minLength={3} autoCapitalize="none" value={f.slug} onChange={e => set({ ...f, slug: slugify(e.target.value) })} />
         <span className="mt-1 block font-normal text-ink/60">{t('Rempli automatiquement. Exemple : infinity-store')}</span></label>
-      {field('country', 'Pays', false, true)}{field('city', 'Ville', false, true)}
+      <label className="block text-xs font-bold">{t('Pays')}<select className="field mt-1" aria-label={t('Pays')} required value={countryValue(f.country)} onChange={e => { const country = e.target.value; set({ ...f, country }); if (zones.length === 1 && (!zones[0].country || zones[0].country === countryValue(f.country))) zone(0, { country }); }}>{options(countryValue(f.country))}</select></label>{field('city', 'Ville', false, true)}
       {field('address', 'Adresse commerciale (facultative)')}{field('contact', 'Coordonnées de contact')}
-      {field('shipping_fee', 'Frais de livraison (Pi)')}{field('wallet_address', 'Adresse publique de votre portefeuille Pi (G…)')}
+      {field('wallet_address', 'Adresse publique de votre portefeuille Pi (G…)')}
       {field('description', 'Description', true)}{field('about', 'Présentation du commerçant', true)}
       {field('shipping_policy', 'Politique de livraison', true)}{field('return_policy', 'Politique de retour', true)}
       {(['logo_url', 'banner_url'] as const).map(k => <label key={k} className="text-xs font-bold">{t(k === 'logo_url' ? 'Logo' : 'Bannière')}<input type="file" accept="image/*" className="field mt-1" onChange={e => { const file = e.target.files?.[0]; if (file) run(async () => { const url = await uploadImage(file); set(x => ({ ...x, [k]: url })); }); }} />{f[k] && <img src={f[k]!} alt="" className="mt-2 h-16 rounded-xl" />}</label>)}
+      <fieldset className="space-y-3 rounded-xl bg-cream p-3 md:col-span-2">
+        <legend className="text-sm font-bold">{t('Zones de livraison')}</legend>
+        <p className="text-xs text-ink/60">{t('Où livrez-vous ? Un acheteur hors de ces zones ne pourra pas commander. Laissez la ville vide pour couvrir tout le pays.')}</p>
+        {zones.map((z, i) => <div key={i} className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2 ring-1 ring-sand">
+          <select required className="field col-span-2" aria-label={`${t('Pays desservi')} ${i + 1}`} value={z.country} onChange={e => zone(i, { country: e.target.value })}>{options(z.country)}</select>
+          <input className="field" placeholder={t('Ville (facultatif)')} maxLength={80} value={z.city} onChange={e => zone(i, { city: e.target.value })} />
+          <input className="field" type="number" min="0" step="any" required aria-label={t('Frais de livraison (Pi)')} placeholder={t('Frais de livraison (Pi)')} value={z.fee} onChange={e => zone(i, { fee: e.target.value as any })} />
+          <input className="field col-span-2" placeholder={t('Délai (ex. : 2 à 4 jours)')} maxLength={60} value={z.delay} onChange={e => zone(i, { delay: e.target.value })} />
+          {zones.length > 1 && <button type="button" className="col-span-2 text-xs underline" onClick={() => setZones(zones.filter((_, n) => n !== i))}>{t('Retirer')}</button>}
+        </div>)}
+        {zones.length < 40 && <button type="button" className="btn-soft !py-1.5" onClick={() => setZones([...zones, { country: '', city: '', fee: 0, delay: '' }])}>+ {t('Ajouter une zone')}</button>}
+      </fieldset>
       <p className="text-xs text-ink/60 md:col-span-2">{t('Ne saisissez jamais votre phrase secrète ni une clé commençant par S.')}</p>
       <button className="btn md:col-span-2" disabled={busy}>{t('Enregistrer')}</button>
     </form>
@@ -169,8 +186,14 @@ function Finance() {
 function Inbox() {
   const messages = useApi<any[]>('/merchant/messages'), reviews = useApi<any[]>('/merchant/reviews');
   const { run } = useAction();
+  const [open, setOpen] = useState<number>();
+  useEffect(() => { const timer = setInterval(messages.reload, 5000); return () => clearInterval(timer); }, []);
+  const all = messages.data ?? [], clients = [...new Set(all.map(m => m.customer_id))];
   return <div className="grid gap-4 md:grid-cols-2">
-    <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Messages')}</h3>{messages.data?.map((m, i) => <p key={i}><strong>{m.from_store ? t('Vous →') : ''} @{m.username}</strong> : {m.body} {!m.from_store && <button className="underline" onClick={() => { const body = prompt(t('Votre réponse')); if (body) run(() => api(`/merchant/messages/${m.customer_id}`, 'POST', { body })).then(messages.reload); }}>{t('Répondre')}</button>}</p>)}</div>
+    <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Messages')}</h3>{clients.map(c => { const thread = all.filter(m => m.customer_id === c); return <div key={c} className="border-t border-sand pt-2">
+      <button className="w-full text-left" onClick={() => setOpen(open === c ? undefined : c)}><strong>@{thread[0].username}</strong><span className="block truncate text-ink/60">{thread[0].body}</span></button>
+      {open === c && <Thread messages={[...thread].reverse()} mine="store" send={async body => { const ok = await run(() => api(`/merchant/messages/${c}`, 'POST', { body })); if (ok) messages.reload(); return ok; }} />}
+    </div>; })}{!clients.length && <p className="text-ink/60">{t('Aucun message pour le moment.')}</p>}</div>
     <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Avis clients')}</h3>{reviews.data?.map(r => <p key={r.id}>{'★'.repeat(r.rating)} {r.title} — {r.comment} {r.reply ? <em>↳ {r.reply}</em> : <button className="underline" onClick={() => { const reply = prompt(t('Votre réponse')); if (reply) run(() => api(`/merchant/reviews/${r.id}`, 'POST', { reply })).then(reviews.reload); }}>{t('Répondre')}</button>}</p>)}</div>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { findZone, zonesOf } from './zones.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { activeSubscription, audit, fail, guards, id, notify, parse, signSession, type Ctx } from './http.ts';
@@ -50,7 +51,7 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   const cart = (userId: number) => db.q(`select c.variant_id,c.quantity,v.label,v.stock,p.id product_id,p.title,
-      coalesce(p.promo_price,p.price) price,s.name store_name,s.id store_id,s.shipping_fee,
+      coalesce(p.promo_price,p.price) price,s.name store_name,s.id store_id,s.shipping_fee,s.country,s.delivery_zones,
       (${VISIBLE} and v.active) available,
       (select url from product_images i where i.product_id=p.id order by position,id limit 1) image
     from cart_items c join product_variants v on v.id=c.variant_id join products p on p.id=v.product_id
@@ -95,10 +96,18 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
         if (l.stock < l.quantity) fail(409, `Stock insuffisant pour « ${l.title} »`);
         await q('update product_variants set stock=stock-$2 where id=$1', [l.variant_id, l.quantity]);
       }
+      // Chaque boutique doit desservir l'adresse ; le tarif est celui de la zone trouvée.
+      const fees = new Map<number, number>();
+      for (const storeId of new Set<number>(lines.map(l => l.store_id))) {
+        const [store] = await q('select name,country,shipping_fee,delivery_zones from stores where id=$1', [storeId]);
+        const zone = findZone(zonesOf(store as any), delivery.country, delivery.city);
+        if (!zone) fail(409, `La boutique « ${store.name} » ne livre pas à ${delivery.city}, ${delivery.country}`);
+        fees.set(storeId, zone!.fee);
+      }
       const [order] = await q(`insert into orders(buyer_id,total,address) values($1,1,$2) returning id`, [u.id, delivery]);
       for (const storeId of [...new Set(lines.map(l => l.store_id))]) {
         const [sub] = await q(`insert into sub_orders(order_id,store_id,items_total,shipping_fee)
-          select $1,id,0,shipping_fee from stores where id=$2 returning id`, [order.id, storeId]);
+          select $1,id,0,$3 from stores where id=$2 returning id`, [order.id, storeId, fees.get(storeId)]);
         for (const l of lines.filter(x => x.store_id === storeId))
           await q(`insert into order_items(sub_order_id,product_id,variant_id,title,variant_label,unit_price,quantity,commission_rate,commission)
             values($1,$2,$3,$4,$5,$6,$7,$8, round($6::numeric*$7::int*$8::numeric/100, 7))`,
