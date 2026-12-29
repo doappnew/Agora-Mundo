@@ -1,15 +1,15 @@
 @import "tailwindcss";
 @theme {
-  --color-ink: #1f1f1f; --color-leaf: #008ba3; --color-coral: #008577; --color-gold: #14d3e6; --color-cream: #fff0f5; --color-sand: #f6dde7;
+  --color-ink: #1f1f1f; --color-leaf: #008ba3; --color-coral: #008577; --color-gold: #14d3e6; --color-cream: #fff7fa; --color-sand: #f4e6ec;
   --font-sans: "Roboto Variable", system-ui, sans-serif; --font-display: "Roboto Variable", system-ui, sans-serif;
 }
-@layer base { body { @apply text-ink font-sans antialiased; background: radial-gradient(70% 40% at 100% 8%, #bfe6ff 0%, transparent 70%), radial-gradient(65% 35% at 0% 62%, #c4e9ff 0%, transparent 70%), radial-gradient(45% 25% at 55% 35%, #ffffff 0%, transparent 70%), radial-gradient(90% 55% at 0% 0%, #ffd3e4 0%, transparent 75%), radial-gradient(90% 55% at 100% 100%, #ffd3e4 0%, transparent 75%), #ffe6ef; background-attachment: fixed; } h1,h2,h3 { @apply font-display font-bold; } }
+@layer base { body { @apply text-ink font-sans antialiased; background: radial-gradient(70% 40% at 100% 8%, #e2f3ff 0%, transparent 70%), radial-gradient(65% 35% at 0% 62%, #e4f4ff 0%, transparent 70%), radial-gradient(45% 25% at 55% 35%, #ffffff 0%, transparent 70%), radial-gradient(90% 55% at 0% 0%, #ffe8f1 0%, transparent 75%), radial-gradient(90% 55% at 100% 100%, #ffe8f1 0%, transparent 75%), #fff5f9; background-attachment: fixed; } h1,h2,h3 { @apply font-display font-bold; } }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#00bcd4] to-[#0090a8] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40; }
 @utility btn-hot { @apply btn from-[#00b39b] to-[#008a78] bg-gradient-to-b shadow-md shadow-coral/30; }
 /* Éclat turquoise, entre le vert et le bleu ciel */
 @utility shine-blue { background: linear-gradient(120deg, #2ee6f5 0%, #00c2e0 45%, #00a3b8 100%); }
-@utility shine-gold { background: linear-gradient(120deg, #ffd3e4 0%, #ffffff 45%, #c9eaff 100%); }
-@utility shine-light { background: radial-gradient(70% 40% at 90% 0%, #c9eaff 0%, transparent 70%), radial-gradient(80% 45% at 0% 100%, #ffd3e4 0%, transparent 70%), #fff5f9; }
+@utility shine-gold { background: linear-gradient(120deg, #ffe8f1 0%, #ffffff 45%, #e4f4ff 100%); }
+@utility shine-light { background: radial-gradient(70% 40% at 90% 0%, #e4f4ff 0%, transparent 70%), radial-gradient(80% 45% at 0% 100%, #ffe8f1 0%, transparent 70%), #fff5f9; }
 @utility btn-soft { @apply btn bg-none bg-white text-ink ring-1 ring-sand hover:bg-sand; }
 @utility card { @apply rounded-2xl bg-white p-4 ring-1 ring-sand; }
 @utility field { @apply w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20; }

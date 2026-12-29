@@ -62,7 +62,7 @@ function Layout() {
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-40 bg-white text-ink shadow-md shadow-[#ffc4da]/40">
-        <div className="mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#ffd9e8] via-[#fff5f9] to-[#d3edff] pl-3 pr-1">
+        <div className="mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#ffebf3] via-[#fff5f9] to-[#e9f6ff] pl-3 pr-1">
           {detail && <button className="shrink-0 pr-1 text-3xl leading-none" aria-label={t('Retour')} onClick={() => history.length > 1 ? nav(-1) : nav('/')}>‹</button>}
           <Link to="/" aria-label="Agora Mundo" className="flex shrink-0 items-center gap-1"><Logo className="size-7" /><span className={`text-[15px] font-extrabold tracking-tight text-leaf ${detail ? 'hidden md:inline' : ''}`}>Agora Mundo</span></Link>
           <div className="min-w-0 flex-1"><Search /></div>
