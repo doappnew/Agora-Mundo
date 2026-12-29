@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fail, id, parse, type Ctx } from './http.ts';
 
 /** Seuls les produits publiés d'une boutique active et abonnée sont visibles. */
-export const VISIBLE = `p.status='published' and s.status='active' and exists(select 1 from subscriptions x
+export const VISIBLE = `p.status='published' and s.status='active' and s.verification='verified' and exists(select 1 from subscriptions x
   where x.user_id=s.owner_id and not x.suspended and now()>=x.starts_at and now()<x.ends_at)`;
 export const CARD = `select p.id,p.title,p.price,p.promo_price,p.rating,p.rating_count,p.sales,s.country,s.city,
   extract(year from s.created_at)::int since,
@@ -18,7 +18,7 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
   const categories = () => db.q(`select id,parent_id,slug,name_fr,name_en,icon,image_url,description from categories where active order by position,id`);
   const stores = (order: string) => db.q(`select s.slug,s.name,s.city,s.country,s.logo_url,s.banner_url,s.verification,
      (select count(*)::int from products p where p.store_id=s.id and p.status='published') products
-     from stores s where s.status='active' order by ${order} limit 8`);
+     from stores s where s.status='active' and s.verification='verified' order by ${order} limit 8`);
 
   app.get('/api/config', async () => ({ appName: config.APP_NAME }));
   app.get('/api/categories', categories);
@@ -59,7 +59,7 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
     const like = q.replace(/[\\%_]/g, '\\$&');
     return db.q(`(select 'product' type, p.title label, p.id::text ref from products p join stores s on s.id=p.store_id
         where ${VISIBLE} and p.search like '%'||lower(unaccent($1))||'%' order by p.sales desc limit 5)
-      union all (select 'store', name, slug from stores where status='active' and unaccent(name) ilike '%'||unaccent($1)||'%' limit 3)
+      union all (select 'store', name, slug from stores where status='active' and verification='verified' and unaccent(name) ilike '%'||unaccent($1)||'%' limit 3)
       union all (select 'category', name_fr, slug from categories where active and unaccent(name_fr||' '||name_en) ilike '%'||unaccent($1)||'%' limit 3)`, [like]);
   });
 
@@ -80,11 +80,11 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
   });
 
   app.get('/api/stores', async () => db.q(`select s.slug,s.name,s.city,s.country,s.logo_url,s.banner_url,s.verification from stores s
-     where s.status='active' order by (s.verification='verified') desc, s.id desc limit 100`));
+     where s.status='active' and s.verification='verified' order by s.id desc limit 100`));
   app.get<{ Params: { slug: string } }>('/api/stores/:slug', async req => {
     const [s] = await db.q(`select id,slug,name,description,about,delivery_zones,logo_url,banner_url,country,city,address,contact,shipping_policy,return_policy,verification,
        (select round(avg(r.rating),2) from reviews r join products p on p.id=r.product_id where p.store_id=s.id) rating
-       from stores s where slug=$1 and status='active'`, [req.params.slug]);
+       from stores s where slug=$1 and status='active' and verification='verified'`, [req.params.slug]);
     return s ?? fail(404, 'Boutique introuvable');
   });
 

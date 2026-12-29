@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Q } from './db.ts';
-import { activeSubscription, amount, audit, fail, guards, id, notify, parse, requireSubscription, type Ctx } from './http.ts';
+import { activeSubscription, amount, audit, fail, guards, id, notify, notifyReviewers, parse, requireSubscription, type Ctx } from './http.ts';
 import { balances } from './finance.ts';
 import { releasePayment } from './payments.ts';
 
@@ -94,6 +94,12 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
         if (old && (old.name !== s.name || old.wallet_address !== s.wallet_address)) {
           await q(`update stores set verification='unverified' where id=$1`, [s.id]);
           s.verification = 'unverified';
+        }
+        // Toute boutique non validée repart en file d'examen lorsqu'elle est enregistrée.
+        if (s.verification !== 'verified') {
+          await q('update stores set review_note=null where id=$1', [s.id]);
+          s.review_note = null;
+          if (!old || old.review_note || old.verification === 'verified') await notifyReviewers(q, { store: s.name });
         }
         if (b.delivery_zones) [{ delivery_zones: s.delivery_zones }] = await q('update stores set delivery_zones=$2::jsonb where id=$1 returning delivery_zones', [s.id, JSON.stringify(b.delivery_zones)]);
         await reindex(q, 's.id', s.id);

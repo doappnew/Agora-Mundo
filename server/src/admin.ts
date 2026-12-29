@@ -17,6 +17,7 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
       (select count(*)::int from user_roles where role='merchant') merchants,
       (select count(*)::int from stores where status='active') active_stores,
       (select count(*)::int from stores where status='suspended') suspended_stores,
+      (select count(*)::int from stores where verification='unverified' and review_note is null) pending_stores,
       (select count(*)::int from stores where created_at>now()-interval '30 days') new_stores,
       (select count(*)::int from products where status<>'archived') products,
       (select count(*)::int from orders where status='paid') orders,
@@ -35,16 +36,20 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get('/api/admin/stores', async req => {
     await g.role(req, 'moderator', 'finance');
     const { q = '' } = parse(z.object({ q: z.string().max(60).optional() }), req.query);
-    return db.q(`select s.id,s.slug,s.name,s.country,s.city,s.contact,s.status,s.verification,u.username owner,
+    // Tout le formulaire d'inscription est renvoyé ; les boutiques à examiner viennent en premier.
+    return db.q(`select s.id,s.slug,s.name,s.country,s.city,s.address,s.contact,s.description,s.about,s.logo_url,s.wallet_address,
+      s.shipping_fee,s.delivery_zones,s.status,s.verification,s.review_note,u.username owner,
       (select count(*)::int from products where store_id=s.id and status='published') products
-      from stores s join users u on u.id=s.owner_id where s.name ilike '%'||$1||'%' or u.username ilike '%'||$1||'%' order by s.id desc limit 200`, [q]);
+      from stores s join users u on u.id=s.owner_id where s.name ilike '%'||$1||'%' or u.username ilike '%'||$1||'%'
+      order by (s.verification='unverified' and s.review_note is null) desc, s.id desc limit 200`, [q]);
   });
   app.post<P>('/api/admin/stores/:id', async req => {
     const u = await g.role(req, 'moderator');
-    const b = parse(z.object({ status: z.enum(['active', 'suspended']).optional(), verification: z.enum(['verified', 'unverified']).optional() }), req.body);
+    const b = parse(z.object({ status: z.enum(['active', 'suspended']).optional(), verification: z.enum(['verified', 'unverified']).optional(), note: z.string().trim().min(3).max(300).optional() }), req.body);
     await db.tx(async q => {
       const [s] = await q('update stores set status=coalesce($2,status), verification=coalesce($3,verification) where id=$1 returning owner_id', [id(req.params.id), b.status ?? null, b.verification ?? null]);
       if (!s) fail(404, 'Boutique introuvable');
+      if (b.verification) await q('update stores set review_note=$2 where id=$1', [id(req.params.id), b.verification === 'verified' ? null : b.note ?? null]);
       await audit(q, u.id, 'store.moderated', `store:${req.params.id}`, b);
       await notify(q, s.owner_id, 'store_moderated', b);
     });

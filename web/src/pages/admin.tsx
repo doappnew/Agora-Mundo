@@ -32,12 +32,21 @@ function Editor({ initial, save, label }: { initial: Record<string, any>; save: 
 
 function Dashboard() {
   const { data, error } = useApi<any>('/admin/dashboard');
-  const L: [string, string, boolean?][] = [['users', 'Utilisateurs'], ['customers', 'Clients'], ['merchants', 'Marchands'], ['active_stores', 'Boutiques actives'], ['suspended_stores', 'Boutiques suspendues'], ['new_stores', 'Nouvelles boutiques (30 j)'], ['products', 'Produits'], ['orders', 'Commandes payées'], ['volume', 'Volume des ventes', true], ['commissions', 'Commissions', true], ['subscriptions', 'Inscriptions encaissées', true], ['due_pending', 'Dû en attente', true], ['due_available', 'Dû disponible', true], ['paid_out', 'Reversements réalisés', true], ['pending_payments', 'Paiements en attente'], ['failed_payments', 'Paiements annulés'], ['review_payments', 'Paiements à examiner']];
+  const L: [string, string, boolean?][] = [['users', 'Utilisateurs'], ['customers', 'Clients'], ['merchants', 'Marchands'], ['active_stores', 'Boutiques actives'], ['suspended_stores', 'Boutiques suspendues'], ['pending_stores', 'Boutiques à valider'], ['new_stores', 'Nouvelles boutiques (30 j)'], ['products', 'Produits'], ['orders', 'Commandes payées'], ['volume', 'Volume des ventes', true], ['commissions', 'Commissions', true], ['subscriptions', 'Inscriptions encaissées', true], ['due_pending', 'Dû en attente', true], ['due_available', 'Dû disponible', true], ['paid_out', 'Reversements réalisés', true], ['pending_payments', 'Paiements en attente'], ['failed_payments', 'Paiements annulés'], ['review_payments', 'Paiements à examiner']];
   return <State data={data} error={error}>{() => <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{L.map(([k, l, money]) => <Stat key={k} label={l} value={money ? pi(data[k]) : data[k]} />)}</div>}</State>;
 }
-const Stores = () => <List search path="/admin/stores" row={(s, act) => <><Grow><strong>{s.name}</strong> #{s.id} · @{s.owner} · {s.city}, {s.country} · {s.products} {t('Produits')} <span className="chip">{t(s.status === 'active' ? 'Active' : 'Suspendue')}</span> <span className="chip">{t(s.verification === 'verified' ? 'Vérifiée' : 'Non vérifiée')}</span><a className="ml-2 underline" href={`/store/${s.slug}`}>{t('Voir')}</a></Grow>
-  <Btn onClick={() => act(`/admin/stores/${s.id}`, 'POST', { verification: s.verification === 'verified' ? 'unverified' : 'verified' })}>{s.verification === 'verified' ? 'Retirer le badge' : 'Vérifier'}</Btn>
-  <Btn onClick={() => act(`/admin/stores/${s.id}`, 'POST', { status: s.status === 'active' ? 'suspended' : 'active' })}>{s.status === 'active' ? 'Suspendre' : 'Réactiver'}</Btn></>} />;
+const Stores = () => <List search path="/admin/stores" row={(s, act) => {
+  const review = (verification: string, note?: string) => act(`/admin/stores/${s.id}`, 'POST', { verification, note });
+  const state = s.verification === 'verified' ? 'Validée' : s.review_note ? 'Refusée' : 'En attente de validation';
+  return <><div className="flex w-full items-center gap-3">{s.logo_url && <img src={s.logo_url} alt="" className="size-12 rounded-lg object-cover" />}
+    <Grow><strong>{s.name}</strong> · @{s.owner}<br /><span className="chip">{t(state)}</span> {s.status !== 'active' && <span className="chip">{t('Suspendue')}</span>} <span className="text-ink/60">{s.products} {t('Produits')}</span></Grow></div>
+    <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">{[['Pays', s.country], ['Ville', s.city], ['Adresse', s.address], ['Contact', s.contact], ['Description', s.description], ['À propos', s.about],
+      ['Zones de livraison', s.delivery_zones.map((z: any) => `${[z.city, z.country].filter(Boolean).join(', ')} : ${z.fee} Pi`).join(' ; ')], ['Portefeuille', s.wallet_address], ['Motif du refus', s.review_note]]
+      .filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-ink/60">{t(k)}</dt><dd className="break-all">{v}</dd></div>)}</dl>
+    {s.verification !== 'verified' && <><button className="btn !py-1.5" onClick={() => review('verified')}>{t('Valider la boutique')}</button>
+      <Btn onClick={() => { const note = prompt(t('Motif du refus')); if (note) review('unverified', note); }}>Refuser</Btn></>}
+    {s.verification === 'verified' && <Btn onClick={() => review('unverified')}>Retirer la validation</Btn>}
+    <Btn onClick={() => act(`/admin/stores/${s.id}`, 'POST', { status: s.status === 'active' ? 'suspended' : 'active' })}>{s.status === 'active' ? 'Suspendre' : 'Réactiver'}</Btn></>; }} />;
 const Products = () => <List search path="/admin/products" row={(p, act) => <><Grow>{p.title} · {p.store} <span className="chip">{status(p.status)}</span></Grow><Btn onClick={() => act(`/admin/products/${p.id}`, 'POST', { blocked: p.status !== 'blocked' })}>{p.status === 'blocked' ? 'Débloquer' : 'Bloquer'}</Btn></>} />;
 
 function Categories() {

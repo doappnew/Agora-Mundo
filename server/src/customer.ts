@@ -185,7 +185,7 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post<{ Params: { slug: string } }>('/api/messages/:slug', async req => {
     const u = await g.user(req);
     const { body } = parse(z.object({ body: z.string().trim().min(1).max(1000) }), req.body);
-    const [s] = await db.q(`select id,owner_id from stores where slug=$1 and status='active'`, [req.params.slug]);
+    const [s] = await db.q(`select id,owner_id from stores where slug=$1 and status='active' and verification='verified'`, [req.params.slug]);
     if (!s || s.owner_id === u.id) fail(404, 'Boutique introuvable');
     await db.q('insert into messages(store_id,customer_id,from_store,body) values($1,$2,false,$3)', [s.id, u.id, body]);
     await notify(db.q, s.owner_id, 'message', {});

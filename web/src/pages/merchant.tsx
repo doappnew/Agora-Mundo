@@ -28,7 +28,7 @@ export function Become() {
         : <State data={data} error={error}>{() => !data!.length ? <Empty>{t('L’inscription marchand est momentanément fermée.')}</Empty> : <div className="card space-y-4 ring-2 !ring-coral">
           <p className="text-center"><span className="font-display text-5xl font-bold text-coral">{pi(data![0].price_monthly)}</span><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-ink/60">{t('Paiement unique · à vie')}</span></p>
           <ul className="space-y-1.5 text-sm">{data![0].features.map((f: string) => <li key={f}>✓ {t(f)}</li>)}</ul>
-          <p className="rounded-xl bg-cream p-3 text-xs"><strong className="block">{t('Commission sur chaque vente')} : {Number(data![0].commission_rate)} %. {t('Vous recevez')} {100 - Number(data![0].commission_rate)} % {t('du prix des articles, plus vos frais de livraison.')}</strong>{t('Vos fonds sont disponibles après la confirmation de réception.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
+          <p className="rounded-xl bg-cream p-3 text-xs"><strong className="block">{t('Commission sur chaque vente')} : {Number(data![0].commission_rate)} %. {t('Vous recevez')} {100 - Number(data![0].commission_rate)} % {t('du prix des articles, plus vos frais de livraison.')}</strong>{t('Vos fonds sont disponibles après la confirmation de réception.')} {t('Votre boutique devient visible après validation par l’administrateur.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
           <label className="flex gap-2 text-sm font-bold"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />{t('J’accepte les conditions marchands')}</label>
           <button className="btn-hot w-full !py-3" disabled={!accept || busy} onClick={join}>{t('Payer et devenir marchand')}</button>
         </div>}</State>}
@@ -198,6 +198,13 @@ function Inbox() {
   </div>;
 }
 
+/** Rappelle au marchand où en est la validation de sa boutique. */
+function Review() {
+  const data = useApi<any>('/merchant/store').data;
+  if (!data || data.verification === 'verified') return null;
+  return <p className="rounded-xl bg-gold/20 p-3 text-sm font-bold">{data.review_note ? `${t('Boutique refusée')} : ${data.review_note}. ${t('Corrigez puis enregistrez à nouveau.')}` : t('Votre boutique attend la validation de l’administrateur. Elle sera visible ensuite.')}</p>;
+}
+
 function Space() {
   const { me } = useSession();
   if (!me!.store && !me!.subscription) return <Become />;
@@ -207,7 +214,8 @@ function Space() {
       {!me!.subscription && <p className="card bg-coral/10 text-sm">{t('Accès marchand suspendu : votre boutique est masquée du marché. Vos données et vos commandes restent accessibles.')}</p>}
       {me!.subscription && <p className="chip bg-leaf !text-white">✓ {t('Marchand à vie')}</p>}
       <nav className="flex gap-2 overflow-x-auto">{tabs.map(([to, l]) => <NavLink key={to} end to={`/merchant/${to}`} className={({ isActive }) => `${isActive ? 'btn' : 'btn-soft'} shrink-0 !py-1.5`}>{t(l)}</NavLink>)}</nav>
-      {!me!.store ? <StoreSettings /> : <Routes><Route index element={<Overview />} /><Route path="products" element={<Products />} /><Route path="orders" element={<Orders />} /><Route path="finance" element={<Finance />} /><Route path="inbox" element={<Inbox />} /><Route path="store" element={<StoreSettings />} /></Routes>}
+      {!me!.store ? <StoreSettings /> : <><Review />
+      <Routes><Route index element={<Overview />} /><Route path="products" element={<Products />} /><Route path="orders" element={<Orders />} /><Route path="finance" element={<Finance />} /><Route path="inbox" element={<Inbox />} /><Route path="store" element={<StoreSettings />} /></Routes></>}
     </div>
   );
 }

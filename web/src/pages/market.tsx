@@ -45,27 +45,27 @@ export function Home() {
   const all = useApi<any>('/products?sort=new').data;
   return (
     <div className="-mx-3 -mt-3 space-y-2">
-      <nav className="no-scrollbar flex gap-1 overflow-x-auto bg-cream px-3 py-2">
+      <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-2">
         {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex h-[52px] w-[132px] shrink-0 items-center gap-2 rounded bg-white px-2.5">
           <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">{ICON[icon]}</svg><strong className="text-[11px] leading-tight">{t(label)}</strong></Link>)}
       </nav>
       <State data={data} error={error}>{() => {
         const promo = !!data.promos.length, row: Card[] = promo ? data.promos : data.popular;
         return <>
-          {row.length > 0 && <section className="bg-white px-3 py-3">
+          {row.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-gold/20">
             <Link to="/search?sort=popular" className="mb-2 flex items-center justify-between"><span><h2 className="text-base leading-tight">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><span className="text-[11px] text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</span></span><span className="text-2xl" aria-label={t('Tout voir')}>→</span></Link>
             <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[136px] shrink-0">
               <span className="block size-[136px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
               <strong className="mt-1.5 block truncate text-[13px]">{pi(p.promo_price ?? p.price)}</strong>
               <span className="block truncate text-[11px] text-ink/60">{t('Min. : 1 pièce')}</span></Link>)}</div>
           </section>}
-          {data.recent.length > 1 && <div className="grid grid-cols-2 gap-2 bg-white px-3 py-3">
+          {data.recent.length > 1 && <div className="mx-2 grid grid-cols-2 gap-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-gold/20">
             <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-gold" />
-            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="bg-cream" />
+            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="shine-light" />
           </div>}
         </>;
       }}</State>
-      {all && <section className="bg-white px-3 py-3">
+      {all && <section className="mx-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-gold/20">
         <h2 className="mb-2 text-base">{t('Pour vous')}</h2>
         {all.items.length ? <Grid items={all.items} /> : <div className="space-y-3 rounded-lg p-6 text-center shine-gold">
           <h3 className="text-base">{t('Les premières boutiques arrivent')}</h3>
@@ -73,7 +73,7 @@ export function Home() {
           <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
         {all.more && <Link className="btn-soft mt-3 w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
       </section>}
-      {!!data?.featured.length && <section className="space-y-2 bg-white px-3 py-3"><h2 className="text-base">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
+      {!!data?.featured.length && <section className="mx-2 space-y-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-gold/20"><h2 className="text-base">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
     </div>
   );
 }

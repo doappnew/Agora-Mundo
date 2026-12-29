@@ -25,7 +25,10 @@ async function payWithPi(who: string, intent: { ref: number; amount: number }) {
 
 async function openStore(who: string, slug: string) {
   await payWithPi(who, await ok(who, 'POST', '/api/merchant/subscribe', { acceptTerms: true }));
-  return ok(who, 'PUT', '/api/merchant/store', { name: `Boutique ${slug}`, slug, country: 'Bénin', city: 'Cotonou', shipping_fee: 2, wallet_address: 'G' + 'C'.repeat(55) });
+  const store = await ok(who, 'PUT', '/api/merchant/store', { name: `Boutique ${slug}`, slug, country: 'Bénin', city: 'Cotonou', shipping_fee: 2, wallet_address: 'G' + 'C'.repeat(55) });
+  expect((await call(null, 'GET', `/api/stores/${slug}`)).status).toBe(404); // invisible tant que non validée
+  await ok('admin', 'POST', `/api/admin/stores/${store.id}`, { verification: 'verified' });
+  return { ...store, verification: 'verified' };
 }
 async function publish(who: string, over: object = {}) {
   const { url: image } = await ok(who, 'POST', '/api/media', { data: jpeg });
