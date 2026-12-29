@@ -31,6 +31,19 @@ interface Me { username: string; roles: string[]; unread: number; store: null | 
 interface Session { me: Me | null; ready: boolean; login: () => Promise<boolean>; logout: () => void; refresh: () => Promise<void>; toast: (m: string) => void; pay: (i: Intent) => Promise<string> }
 export interface Intent { ref: number; amount: number; memo: string }
 const Ctx = createContext<Session>(null!);
+/** Le SDK ne doit être initialisé qu'une fois. */
+let piReady = false;
+function initPi() {
+  if (piReady || !window.Pi) return;
+  window.Pi.init({ version: '2.0' });
+  piReady = true;
+}
+/** Attend que le SDK soit chargé, puis l'initialise. Faux s'il n'arrive pas. */
+async function waitForPi(ms = 6000) {
+  for (const end = Date.now() + ms; !window.Pi && Date.now() < end;) await new Promise(r => setTimeout(r, 100));
+  initPi();
+  return !!window.Pi;
+}
 export const useSession = () => useContext(Ctx);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -39,10 +52,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!token);
   const toast = useCallback((m: string) => { setMessage(m); setTimeout(() => setMessage(''), 4500); }, []);
   const refresh = useCallback(async () => { if (token) await api<Me>('/me').then(setMe, () => setMe(null)); setReady(true); }, []);
-  useEffect(() => { window.Pi?.init({ version: '2.0', sandbox: import.meta.env.VITE_PI_SANDBOX === 'true' }); refresh(); }, [refresh]);
+  useEffect(() => { waitForPi(); refresh(); }, [refresh]);
 
   const login = async () => {
-    if (!window.Pi) { toast(t('Ouvrez l’application dans Pi Browser pour vous connecter.')); return false; }
+    if (!(await waitForPi())) { toast(t('Ouvrez l’application dans Pi Browser pour vous connecter.')); return false; }
     let stage = 'pi';
     try {
       const pending: any[] = [];
