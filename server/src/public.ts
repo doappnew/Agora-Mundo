@@ -5,7 +5,8 @@ import { fail, id, parse, type Ctx } from './http.ts';
 /** Seuls les produits publiés d'une boutique active et abonnée sont visibles. */
 export const VISIBLE = `p.status='published' and s.status='active' and exists(select 1 from subscriptions x
   where x.user_id=s.owner_id and not x.suspended and now()>=x.starts_at and now()<x.ends_at)`;
-export const CARD = `select p.id,p.title,p.price,p.promo_price,p.rating,p.rating_count,
+export const CARD = `select p.id,p.title,p.price,p.promo_price,p.rating,p.rating_count,p.sales,s.country,s.city,
+  extract(year from s.created_at)::int since,
   s.name store_name,s.slug store_slug,s.verification,
   (select url from product_images i where i.product_id=p.id order by position,id limit 1) image,
   (select coalesce(sum(stock),0)::int from product_variants v where v.product_id=p.id and v.active) stock,

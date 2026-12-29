@@ -24,8 +24,7 @@ async function payWithPi(who: string, intent: { ref: number; amount: number }) {
 }
 
 async function openStore(who: string, slug: string) {
-  const [plan] = await ok(null, 'GET', '/api/plans');
-  await payWithPi(who, await ok(who, 'POST', '/api/merchant/subscribe', { planId: plan.id, period: 'month', acceptTerms: true }));
+  await payWithPi(who, await ok(who, 'POST', '/api/merchant/subscribe', { acceptTerms: true }));
   return ok(who, 'PUT', '/api/merchant/store', { name: `Boutique ${slug}`, slug, country: 'Bénin', city: 'Cotonou', shipping_fee: 2, wallet_address: 'G' + 'C'.repeat(55) });
 }
 async function publish(who: string, over: object = {}) {
@@ -43,7 +42,7 @@ beforeAll(async () => {
   await migrate(db);
   pi = await fakePi();
   app = await buildApp(loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, SESSION_SECRET: 'x'.repeat(40), PI_API_KEY: 'test-key', PI_API_BASE: pi.url, PI_HORIZON_URL: pi.url, APP_WALLET_ADDRESS: APP_WALLET }), db);
-  for (const name of ['admin', 'awa', 'kofi', 'client']) tokens[name] = (await ok(null, 'POST', '/api/auth/pi', { accessToken: `test-token-${name}` })).token;
+  for (const name of ['admin', 'awa', 'kofi', 'client']) tokens[name] = (await ok(null, 'POST', '/api/auth/pi', { accessToken: `test-token-${name}`, privacyVersion: 1 })).token;
   await db.q(`insert into user_roles select id,'super_admin' from users where username='admin'`);
 });
 afterAll(async () => { await app.close(); await pi.close(); await db.end(); });
@@ -52,12 +51,19 @@ describe('parcours complet', () => {
   let product: number, variant: number, part: number;
 
   it('refuse un jeton Pi invalide', async () => {
-    expect((await call(null, 'POST', '/api/auth/pi', { accessToken: 'faux-jeton-123' })).status).toBe(401);
+    expect((await call(null, 'POST', '/api/auth/pi', { accessToken: 'faux-jeton-123', privacyVersion: 1 })).status).toBe(401);
   });
   it('exige un abonnement payé avant de créer une boutique', async () => {
     expect((await call('awa', 'PUT', '/api/merchant/store', {})).status).toBe(402);
     await openStore('awa', 'chez-awa');
     expect((await ok('awa', 'GET', '/api/me')).roles).toContain('merchant');
+  });
+  it('fait payer l’inscription marchand une seule fois, valable à vie', async () => {
+    expect((await call('awa', 'POST', '/api/merchant/subscribe', { acceptTerms: true })).status).toBe(409);
+    expect(new Date((await ok('awa', 'GET', '/api/me')).subscription.ends_at).getUTCFullYear()).toBeGreaterThan(9000);
+  });
+  it('exige l’acceptation de la politique de confidentialité', async () => {
+    expect((await call(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-zoe' })).status).toBe(400);
   });
   it('publie un produit que le client découvre, sans accents', async () => {
     product = await publish('awa');
@@ -149,7 +155,7 @@ describe('parcours complet', () => {
     await ok('admin', 'POST', `/api/admin/reports/${report.id}`, { outcome: 'refunded', note: 'Remboursé au client', txid });
     expect(Number((await ok('kofi', 'GET', '/api/merchant/finance')).balance.pending)).toBe(0);
   });
-  it('masque la boutique à l’expiration mais laisse traiter les commandes', async () => {
+  it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {
     await db.q(`update subscriptions set starts_at=now()-interval '2 month', ends_at=now()-interval '1 day' where user_id=(select id from users where username='awa')`);
     expect((await ok(null, 'GET', '/api/products?store=chez-awa')).items).toEqual([]);
     expect((await ok('awa', 'GET', '/api/merchant/orders')).length).toBeGreaterThan(0);

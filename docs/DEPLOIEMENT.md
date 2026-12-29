@@ -5,7 +5,7 @@
 3. **Portail développeur Pi** (dans Pi Browser) : créer une application **Testnet**, déclarer l'URL Render, mettre la clé de vérification dans `PI_VALIDATION_KEY`, vérifier le domaine, créer le portefeuille de l'application, générer la clé API.
 4. Copier la clé API dans `PI_API_KEY` et l'adresse publique G… dans `APP_WALLET_ADDRESS`. Ne jamais saisir ailleurs la clé secrète S….
 5. **Premier administrateur** : se connecter une fois à l'application, puis, avec `DATABASE_URL` défini : `npm run admin:grant -- <pseudo_pi>`.
-6. **Vérifier** : payer un abonnement, publier un produit, l'acheter avec un second compte, contrôler la transaction sur l'explorateur Testnet.
+6. **Vérifier** : payer l’inscription marchand, publier un produit, l'acheter avec un second compte, contrôler la transaction sur l'explorateur Testnet.
 
 ## Avant le Mainnet
 - Application Mainnet séparée, nouvelles clés, `PI_HORIZON_URL` Mainnet.

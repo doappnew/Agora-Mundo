@@ -60,7 +60,7 @@ export const activeSubscription = async (q: Q, userId: number) => (await q(
    order by s.ends_at desc limit 1`, [userId]))[0];
 
 export const requireSubscription = async (q: Q, userId: number) =>
-  (await activeSubscription(q, userId)) ?? fail(402, 'Abonnement marchand requis ou expiré');
+  (await activeSubscription(q, userId)) ?? fail(402, 'Inscription marchand requise');
 
 export const notify = (q: Q, userId: number, kind: string, data: object = {}) =>
   q('insert into notifications(user_id,kind,data) values($1,$2,$3)', [userId, kind, data]);

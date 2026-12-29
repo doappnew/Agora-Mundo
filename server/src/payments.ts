@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Q } from './db.ts';
-import { activeSubscription, audit, fail, guards, notify, parse, type Ctx, type User } from './http.ts';
+import { audit, fail, guards, notify, parse, type Ctx, type User } from './http.ts';
 import type { PiPayment } from './pi.ts';
 
 const same = (a: number | string, b: number | string) => Math.abs(Number(a) - Number(b)) < 5e-8;
@@ -31,13 +31,9 @@ export const sweep = (ctx: Ctx) => ctx.db.tx(async q => {
 
 async function settle(q: Q, payment: any) {
   if (payment.purpose === 'subscription') {
-    const current = await activeSubscription(q, payment.user_id);
-    // Renouvellement de la même formule : prolonge. Changement de formule : effet immédiat.
-    const from = current && current.plan_id === payment.plan_id ? current.ends_at : new Date();
-    if (current && current.plan_id !== payment.plan_id)
-      await q('update subscriptions set ends_at=now() where user_id=$1 and ends_at>now()', [payment.user_id]);
-    await q(`insert into subscriptions(user_id,plan_id,period,starts_at,ends_at)
-       values($1,$2,$3::text, now(), $4::timestamptz + ('1 '||$3::text)::interval)`, [payment.user_id, payment.plan_id, payment.period, from]);
+    // Payée une fois, valable à vie.
+    await q(`insert into subscriptions(user_id,plan_id,period,starts_at,ends_at) values($1,$2,'life',now(),'9999-01-01')`,
+      [payment.user_id, payment.plan_id]);
     await q(`insert into user_roles(user_id,role) values($1,'merchant') on conflict do nothing`, [payment.user_id]);
     await q(`insert into ledger_entries(account,kind,amount,payment_id) values('platform','subscription',$1,$2)`, [payment.amount, payment.id]);
     await notify(q, payment.user_id, 'subscription_paid', { amount: payment.amount });

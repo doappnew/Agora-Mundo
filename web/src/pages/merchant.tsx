@@ -1,35 +1,38 @@
 import { useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
+import { Market } from '../art.tsx';
 import { date, pi, status, t } from '../i18n.ts';
 import { Empty, Guard, State, uploadImage, useAction } from '../ui.tsx';
 
-function Plans() {
+export function Become() {
   const { data, error } = useApi<any[]>('/plans');
-  const { me, pay, refresh, toast, login } = useSession();
+  const { me, pay, refresh, toast } = useSession();
   const { busy, run } = useAction();
-  const [period, setPeriod] = useState<'month' | 'year'>('month');
   const [accept, setAccept] = useState(false);
   const nav = useNavigate();
-  const choose = (planId: number) => run(async () => {
-    if (!me && !(await login())) return;
-    const result = await pay(await api('/merchant/subscribe', 'POST', { planId, period, acceptTerms: true }));
-    if (result === 'completed') { await refresh(); toast(t('Abonnement activé')); nav('/merchant/store'); }
+  const join = () => run(async () => {
+    const result = await pay(await api('/merchant/subscribe', 'POST', { acceptTerms: true }));
+    if (result === 'completed') { await refresh(); toast(t('Vous êtes marchand à vie')); nav('/merchant/store'); }
   });
   return (
-    <div className="space-y-4">
-      <div className="card space-y-2 text-sm"><h2 className="text-xl">{t('Conditions commerciales')}</h2>
-        <p>{t('Abonnement payé en Pi, commission sur chaque article vendu, fonds disponibles après réception par l’acheteur.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
-        <label className="flex gap-2 font-bold"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />{t('J’accepte les conditions marchands')}</label></div>
-      <div className="flex justify-center gap-2">{(['month', 'year'] as const).map(p => <button key={p} className={period === p ? 'btn' : 'btn-soft'} onClick={() => setPeriod(p)}>{t(p === 'month' ? 'Mensuel' : 'Annuel')}</button>)}</div>
-      <State data={data} error={error}>{() => <div className="grid gap-4 md:grid-cols-3">{data!.map(plan => <div key={plan.id} className="card flex flex-col gap-3">
-        <h3 className="text-2xl">{plan.name}</h3><p className="text-3xl font-bold">{pi(period === 'month' ? plan.price_monthly : plan.price_yearly)}<span className="text-sm font-normal"> / {t(period === 'month' ? 'mois' : 'an')}</span></p>
-        <ul className="flex-1 space-y-1 text-sm">{plan.features.map((f: string) => <li key={f}>✓ {t(f)}</li>)}</ul>
-        <button className="btn-hot" disabled={!accept || busy} onClick={() => choose(plan.id)}>{me?.subscription?.code === plan.code ? t('Renouveler') : t('Choisir et payer')}</button></div>)}</div>}</State>
+    <div className="mx-auto max-w-lg space-y-4">
+      <div className="rounded-3xl bg-gradient-to-br from-ink via-leaf to-ink p-6 text-center text-cream">
+        <Market className="mx-auto w-56" />
+        <h1 className="mt-2 text-3xl">{t('Devenir marchand')}</h1>
+        <p className="text-sm text-cream/80">{t('Payez une seule fois. Vendez pour toujours.')}</p>
+      </div>
+      {me?.subscription ? <div className="card space-y-3 text-center"><p className="font-bold">{t('Vous êtes déjà marchand.')}</p><Link className="btn" to="/merchant">{t('Ma boutique')}</Link></div>
+        : <State data={data} error={error}>{() => !data!.length ? <Empty>{t('L’inscription marchand est momentanément fermée.')}</Empty> : <div className="card space-y-4 ring-2 !ring-coral">
+          <p className="text-center"><span className="font-display text-5xl font-bold text-coral">{pi(data![0].price_monthly)}</span><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-ink/60">{t('Paiement unique · à vie')}</span></p>
+          <ul className="space-y-1.5 text-sm">{data![0].features.map((f: string) => <li key={f}>✓ {t(f)}</li>)}</ul>
+          <p className="rounded-xl bg-cream p-3 text-xs">{t('Une commission est prélevée sur chaque vente. Vos fonds sont disponibles après la confirmation de réception.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
+          <label className="flex gap-2 text-sm font-bold"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />{t('J’accepte les conditions marchands')}</label>
+          <button className="btn-hot w-full !py-3" disabled={!accept || busy} onClick={join}>{t('Payer et devenir marchand')}</button>
+        </div>}</State>}
     </div>
   );
 }
-export const Become = () => <div className="space-y-4"><h1 className="text-3xl">{t('Devenir marchand')}</h1><Plans /></div>;
 
 const EMPTY_STORE = { name: '', slug: '', description: '', about: '', country: '', city: '', address: '', contact: '', shipping_policy: '', return_policy: '', shipping_fee: 0, wallet_address: '', logo_url: null as string | null, banner_url: null as string | null };
 function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
@@ -145,7 +148,7 @@ function Overview() {
       <div className="card"><div className="mb-3 flex flex-wrap justify-between gap-2"><h3 className="text-lg">{t('Ventes')}</h3><div className="flex gap-1">{[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([v, l]) => <button key={v} className={`chip ${by === v ? 'bg-ink text-cream' : ''}`} onClick={() => setBy(v)}>{t(l)}</button>)}</div></div>
         {data.series.length ? <div className="flex h-40 items-end gap-1">{data.series.map((s: any) => <div key={s.period} className="flex-1 rounded-t bg-leaf" style={{ height: `${(Number(s.revenue) / max) * 100}%` }} title={`${date(s.period)} : ${pi(s.revenue)}`} />)}</div> : <p className="text-sm text-ink/60">{t('Aucune vente pour le moment.')}</p>}</div>
       {data.products ? <div className="card overflow-x-auto"><h3 className="text-lg">{t('Produits les plus vendus et consultés')}</h3><table className="w-full text-sm"><thead><tr className="text-left text-ink/60"><th>{t('Produit')}</th><th>{t('Ventes')}</th><th>{t('Vues')}</th><th>{t('Conversion')}</th></tr></thead><tbody>{data.products.map((p: any) => <tr key={p.title}><td>{p.title}</td><td>{p.sales}</td><td>{p.views}</td><td>{p.conversion} %</td></tr>)}</tbody></table></div>
-        : <Empty>{t('Les statistiques avancées sont incluses dès la formule Business.')}</Empty>}
+        : <Empty>{t('Les statistiques détaillées ne sont pas disponibles.')}</Empty>}
     </div>;
   }}</State>;
 }
@@ -168,13 +171,13 @@ function Inbox() {
 function Space() {
   const { me } = useSession();
   if (!me!.store && !me!.subscription) return <Become />;
-  const tabs = [['', 'Tableau de bord'], ['products', 'Produits'], ['orders', 'Commandes'], ['finance', 'Revenus'], ['inbox', 'Messages et avis'], ['store', 'Ma boutique'], ['plan', 'Abonnement']];
+  const tabs = [['', 'Tableau de bord'], ['products', 'Produits'], ['orders', 'Commandes'], ['finance', 'Revenus'], ['inbox', 'Messages et avis'], ['store', 'Ma boutique']];
   return (
     <div className="space-y-4">
-      {!me!.subscription && <p className="card bg-coral/10 text-sm">{t('Abonnement expiré : votre boutique est masquée du marché. Vos données et vos commandes restent accessibles.')}</p>}
-      {me!.subscription && <p className="text-xs text-ink/60">{me!.subscription.plan_name} · {t('jusqu’au')} {date(me!.subscription.ends_at)}</p>}
+      {!me!.subscription && <p className="card bg-coral/10 text-sm">{t('Accès marchand suspendu : votre boutique est masquée du marché. Vos données et vos commandes restent accessibles.')}</p>}
+      {me!.subscription && <p className="chip bg-leaf !text-white">✓ {t('Marchand à vie')}</p>}
       <nav className="flex gap-2 overflow-x-auto">{tabs.map(([to, l]) => <NavLink key={to} end to={`/merchant/${to}`} className={({ isActive }) => `${isActive ? 'btn' : 'btn-soft'} shrink-0 !py-1.5`}>{t(l)}</NavLink>)}</nav>
-      {!me!.store ? <StoreSettings /> : <Routes><Route index element={<Overview />} /><Route path="products" element={<Products />} /><Route path="orders" element={<Orders />} /><Route path="finance" element={<Finance />} /><Route path="inbox" element={<Inbox />} /><Route path="store" element={<StoreSettings />} /><Route path="plan" element={<Plans />} /></Routes>}
+      {!me!.store ? <StoreSettings /> : <Routes><Route index element={<Overview />} /><Route path="products" element={<Products />} /><Route path="orders" element={<Orders />} /><Route path="finance" element={<Finance />} /><Route path="inbox" element={<Inbox />} /><Route path="store" element={<StoreSettings />} /></Routes>}
     </div>
   );
 }

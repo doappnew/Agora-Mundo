@@ -5,6 +5,9 @@ import { CARD, VISIBLE } from './public.ts';
 import { releaseFunds } from './finance.ts';
 import { releasePayment, sweep } from './payments.ts';
 
+/** À augmenter quand la politique change : chaque utilisateur devra l'accepter de nouveau. */
+export const PRIVACY_VERSION = 1;
+
 export const address = z.object({
   name: z.string().min(2).max(80), phone: z.string().min(6).max(30), line: z.string().min(3).max(200),
   city: z.string().min(1).max(80), country: z.string().min(2).max(60),
@@ -15,10 +18,12 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   const g = guards(ctx);
 
   app.post('/api/auth/pi', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async req => {
-    const { accessToken } = parse(z.object({ accessToken: z.string().min(10).max(4000) }), req.body);
+    const { accessToken } = parse(z.object({ accessToken: z.string().min(10).max(4000), privacyVersion: z.literal(PRIVACY_VERSION) }), req.body);
     const me = await pi.me(accessToken); // seule source de l'identité
-    const [u] = await db.q(`insert into users(pi_uid,username) values($1,$2)
-      on conflict(pi_uid) do update set username=excluded.username returning id`, [me.uid, me.username]);
+    const [u] = await db.q(`insert into users(pi_uid,username,privacy_version,privacy_accepted_at) values($1,$2,$3,now())
+      on conflict(pi_uid) do update set username=excluded.username,
+        privacy_accepted_at=case when users.privacy_version=$3 then users.privacy_accepted_at else now() end,
+        privacy_version=$3 returning id`, [me.uid, me.username, PRIVACY_VERSION]);
     return { token: await signSession(config, u.id) };
   });
 

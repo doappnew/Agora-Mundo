@@ -1,33 +1,18 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
+import { Market } from '../art.tsx';
 import { date, lang, pi, t } from '../i18n.ts';
 import { Empty, Grid, ProductCard, State, Verified, useAction, type Card } from '../ui.tsx';
 
 const catName = (c: any) => (lang === 'fr' ? c.name_fr : c.name_en);
 
-function Search() {
-  const nav = useNavigate();
-  const [q, setQ] = useState('');
-  const { data } = useApi<any[]>(q.trim().length > 1 ? `/suggest?q=${encodeURIComponent(q.trim())}` : null);
-  return (
-    <form className="relative" onSubmit={e => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q)}`); setQ(''); }}>
-      <div className="flex gap-2 rounded-full bg-white p-1.5 shadow-lg">
-        <input className="min-w-0 flex-1 bg-transparent px-4 text-ink outline-none" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Produit, boutique, marque…')} aria-label={t('Rechercher')} />
-        <button className="btn-hot">{t('Rechercher')}</button>
-      </div>
-      {!!data?.length && q && <ul className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl bg-white text-ink shadow-xl ring-1 ring-sand">
-        {data.map(s => <li key={s.type + s.ref}><Link onClick={() => setQ('')} className="flex justify-between gap-3 px-4 py-2.5 text-sm hover:bg-cream" to={s.type === 'product' ? `/product/${s.ref}` : s.type === 'store' ? `/store/${s.ref}` : `/market/${s.ref}`}>
-          <span className="truncate">{s.label}</span><span className="chip">{t(s.type === 'product' ? 'Produit' : s.type === 'store' ? 'Boutique' : 'Marché')}</span></Link></li>)}
-      </ul>}
-    </form>
-  );
-}
-
+const TINTS = ['#fde8e3', '#e2f1ec', '#fdf1d6', '#e8e9f8', '#f9e3ef', '#e3f0fa'];
 const CategoryTiles = ({ items }: { items: any[] }) => (
-  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
-    {items.filter(c => !c.parent_id).map(c => <Link key={c.id} to={`/market/${c.slug}`} className="card flex flex-col items-center gap-1 !p-3 text-center transition hover:-translate-y-0.5 hover:shadow-md">
-      <span className="text-3xl">{c.icon}</span><span className="text-xs font-bold">{catName(c)}</span></Link>)}
+  <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-8">
+    {items.filter(c => !c.parent_id).map((c, i) => <Link key={c.id} to={`/market/${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
+      <span className="grid size-16 place-items-center rounded-full text-3xl shadow-sm transition group-hover:-translate-y-1 group-hover:shadow-md md:size-20 md:text-4xl" style={{ background: TINTS[i % TINTS.length] }}>{c.icon}</span>
+      <span className="text-[11px] font-bold leading-tight md:text-xs">{catName(c)}</span></Link>)}
   </div>
 );
 const StoreRow = ({ items }: { items: any[] }) => (
@@ -37,30 +22,60 @@ const StoreRow = ({ items }: { items: any[] }) => (
       <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{s.city}, {s.country}</span><Verified v={s.verification} /></span></Link>)}
   </div>
 );
-const Section = ({ title, items }: { title: string; items: Card[] }) => items.length ? <section className="space-y-3"><h2 className="text-2xl">{t(title)}</h2><Grid items={items} /></section> : null;
+const Section = ({ title, items, more }: { title: string; items: Card[]; more?: string }) => items.length ? <section className="space-y-3">
+  <div className="flex items-baseline justify-between gap-3"><h2 className="text-2xl">{t(title)}</h2>{more && <Link className="text-xs font-bold text-coral" to={more}>{t('Tout voir')} →</Link>}</div>
+  <Grid items={items} /></section> : null;
+
+const SLIDES = [
+  { title: 'Le grand marché du monde, payé en Pi.', text: 'Des boutiques indépendantes réunies au même endroit.', cta: 'Explorer les rayons', to: '/markets', bg: 'from-ink via-leaf to-ink' },
+  { title: 'Ouvrez votre boutique, à vie.', text: 'Un seul paiement, pas d’abonnement. Une commission seulement quand vous vendez.', cta: 'Devenir marchand', to: '/become-merchant', bg: 'from-[#8f2d1c] via-coral to-[#8f2d1c]' },
+  { title: 'Achetez en confiance.', text: 'Le vendeur est réglé après votre confirmation de réception.', cta: 'Voir les boutiques', to: '/stores', bg: 'from-[#1d2b53] via-[#3b4c8c] to-[#1d2b53]' },
+];
+function Hero() {
+  const [i, setI] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setI(x => (x + 1) % SLIDES.length), 6000); return () => clearInterval(timer); }, []);
+  const s = SLIDES[i];
+  return (
+    <section className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${s.bg} px-5 py-6 text-cream md:px-10 md:py-10`}>
+      <Market className="pointer-events-none absolute -bottom-2 -right-6 w-44 opacity-40 md:right-6 md:w-96 md:opacity-100" />
+      <div className="relative max-w-md space-y-3">
+        <h1 className="text-3xl leading-tight md:text-5xl">{t(s.title)}</h1>
+        <p className="text-sm text-cream/85">{t(s.text)}</p>
+        <Link to={s.to} className="btn bg-cream !text-ink hover:bg-white">{t(s.cta)} →</Link>
+        <div className="flex gap-2 pt-1">{SLIDES.map((x, n) => <button key={x.title} aria-label={`${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? 'w-7 bg-cream' : 'w-2 bg-cream/40'}`} />)}</div>
+      </div>
+    </section>
+  );
+}
+const TRUST = [['🔒', 'Paiement Pi vérifié', 'Confirmé par le serveur'], ['📦', 'Réception confirmée', 'Avant le règlement du vendeur'], ['✅', 'Boutiques vérifiées', 'Badge attribué après contrôle'], ['⚖️', 'Litiges examinés', 'Par notre équipe']];
 
 export function Home() {
   const { data, error } = useApi<any>('/home');
+  const { me } = useSession();
   return (
-    <div className="space-y-9">
-      <section className="rounded-3xl bg-gradient-to-br from-ink via-leaf to-ink px-5 py-10 text-cream md:px-12 md:py-16">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-cream/70">{t('Place de marché multi-boutiques')}</p>
-        <h1 className="mb-6 mt-2 max-w-2xl text-4xl leading-tight md:text-6xl">{t('Le grand marché du monde, payé en Pi.')}</h1>
-        <div className="max-w-2xl"><Search /></div>
-      </section>
+    <div className="space-y-8">
+      <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
+        <Hero />
+        <aside className="card hidden flex-col justify-center gap-3 lg:flex">
+          <p className="font-display text-xl">{t('Bonjour')}, @{me?.username}</p>
+          <Link className="btn" to="/orders">{t('Mes commandes')}</Link>
+          <Link className="btn-soft" to="/favorites">{t('Favoris')}</Link>
+          <Link className="btn-soft" to={me?.subscription ? '/merchant' : '/become-merchant'}>{t(me?.subscription ? 'Ma boutique' : 'Devenir marchand')}</Link>
+        </aside>
+      </div>
+      <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">{TRUST.map(([icon, a, b]) => <li key={a} className="flex items-center gap-2.5 rounded-2xl bg-white p-3 ring-1 ring-sand"><span className="text-2xl">{icon}</span><span><strong className="block text-xs">{t(a)}</strong><span className="block text-[11px] text-ink/60">{t(b)}</span></span></li>)}</ul>
       <State data={data} error={error}>{() => <>
-        <section className="space-y-3"><h2 className="text-2xl">{t('Les marchés')}</h2><CategoryTiles items={data.categories} /></section>
-        {!data.recent.length && <div className="card space-y-3 py-10 text-center">
-          <h2 className="text-2xl">{t('Les premières boutiques arrivent')}</h2>
-          <p className="text-sm text-ink/60">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
-          <Link className="btn" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
+        <section className="space-y-4 rounded-3xl bg-white p-4 ring-1 ring-sand"><h2 className="text-2xl">{t('Les marchés')}</h2><CategoryTiles items={data.categories} /></section>
         <Section title="Offres promotionnelles" items={data.promos} />
+        <Section title="Meilleures ventes" items={data.best} more="/search?sort=popular" />
+        <Section title="Nouveautés" items={data.recent} more="/search?sort=new" />
+        <Section title="Les mieux notés" items={data.rated} more="/search?sort=rating" />
         <Section title="Produits populaires" items={data.popular} />
-        <Section title="Meilleures ventes" items={data.best} />
-        <Section title="Nouveautés" items={data.recent} />
-        <Section title="Les mieux notés" items={data.rated} />
         {!!data.featured.length && <section className="space-y-3"><h2 className="text-2xl">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
-        {!!data.newest.length && <section className="space-y-3"><h2 className="text-2xl">{t('Nouveaux marchands')}</h2><StoreRow items={data.newest} /></section>}
+        {!data.recent.length && <section className="space-y-3 rounded-3xl bg-ink p-6 text-center text-cream">
+          <h2 className="text-2xl">{t('Les premières boutiques arrivent')}</h2>
+          <p className="text-sm text-cream/75">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
+          <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></section>}
       </>}</State>
     </div>
   );

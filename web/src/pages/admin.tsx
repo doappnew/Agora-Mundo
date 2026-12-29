@@ -17,7 +17,7 @@ function List({ path, row, search }: { path: string; row: (x: any, act: (p: stri
 const Btn = ({ onClick, children }: { onClick: () => void; children: string }) => <button className="btn-soft !px-3 !py-1" onClick={onClick}>{t(children)}</button>;
 const Grow = ({ children }: { children: ReactNode }) => <div className="min-w-0 flex-1">{children}</div>;
 
-const LABELS: Record<string, string> = { name_fr: 'Nom (français)', name_en: 'Nom (anglais)', slug: 'Identifiant', description: 'Description', icon: 'Icône', parent_id: 'Catégorie parente (numéro, 0 = aucune)', position: 'Ordre', active: 'Active', code: 'Code', name: 'Nom', price_monthly: 'Prix mensuel (Pi)', price_yearly: 'Prix annuel (Pi)', max_products: 'Limite de produits', features: 'Avantages', promotions: 'Promotions', rank: 'Ordre', rate: 'Taux (%)', categoryId: 'Numéro de catégorie', storeId: 'Numéro de boutique' };
+const LABELS: Record<string, string> = { price: 'Prix (Pi)', name_fr: 'Nom (français)', name_en: 'Nom (anglais)', slug: 'Identifiant', description: 'Description', icon: 'Icône', parent_id: 'Catégorie parente (numéro, 0 = aucune)', position: 'Ordre', active: 'Active', code: 'Code', name: 'Nom', price_monthly: 'Prix mensuel (Pi)', price_yearly: 'Prix annuel (Pi)', max_products: 'Limite de produits', features: 'Avantages', promotions: 'Promotions', rank: 'Ordre', rate: 'Taux (%)', categoryId: 'Numéro de catégorie', storeId: 'Numéro de boutique' };
 
 /** Petit formulaire générique piloté par ses valeurs initiales. */
 function Editor({ initial, save, label }: { initial: Record<string, any>; save: (v: any) => Promise<unknown>; label: string }) {
@@ -32,7 +32,7 @@ function Editor({ initial, save, label }: { initial: Record<string, any>; save: 
 
 function Dashboard() {
   const { data, error } = useApi<any>('/admin/dashboard');
-  const L: [string, string, boolean?][] = [['users', 'Utilisateurs'], ['customers', 'Clients'], ['merchants', 'Marchands'], ['active_stores', 'Boutiques actives'], ['suspended_stores', 'Boutiques suspendues'], ['new_stores', 'Nouvelles boutiques (30 j)'], ['products', 'Produits'], ['orders', 'Commandes payées'], ['volume', 'Volume des ventes', true], ['commissions', 'Commissions', true], ['subscriptions', 'Abonnements encaissés', true], ['due_pending', 'Dû en attente', true], ['due_available', 'Dû disponible', true], ['paid_out', 'Reversements réalisés', true], ['pending_payments', 'Paiements en attente'], ['failed_payments', 'Paiements annulés'], ['review_payments', 'Paiements à examiner']];
+  const L: [string, string, boolean?][] = [['users', 'Utilisateurs'], ['customers', 'Clients'], ['merchants', 'Marchands'], ['active_stores', 'Boutiques actives'], ['suspended_stores', 'Boutiques suspendues'], ['new_stores', 'Nouvelles boutiques (30 j)'], ['products', 'Produits'], ['orders', 'Commandes payées'], ['volume', 'Volume des ventes', true], ['commissions', 'Commissions', true], ['subscriptions', 'Inscriptions encaissées', true], ['due_pending', 'Dû en attente', true], ['due_available', 'Dû disponible', true], ['paid_out', 'Reversements réalisés', true], ['pending_payments', 'Paiements en attente'], ['failed_payments', 'Paiements annulés'], ['review_payments', 'Paiements à examiner']];
   return <State data={data} error={error}>{() => <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{L.map(([k, l, money]) => <Stat key={k} label={l} value={money ? pi(data[k]) : data[k]} />)}</div>}</State>;
 }
 const Stores = () => <List search path="/admin/stores" row={(s, act) => <><Grow><strong>{s.name}</strong> #{s.id} · @{s.owner} · {s.city}, {s.country} · {s.products} {t('Produits')} <span className="chip">{t(s.status === 'active' ? 'Active' : 'Suspendue')}</span> <span className="chip">{t(s.verification === 'verified' ? 'Vérifiée' : 'Non vérifiée')}</span><a className="ml-2 underline" href={`/store/${s.slug}`}>{t('Voir')}</a></Grow>
@@ -51,15 +51,14 @@ function Categories() {
   </div>;
 }
 function Plans() {
-  const [edit, setEdit] = useState<any>(null);
   const [n, setN] = useState(0);
-  const value = { code: edit?.code ?? '', name: edit?.name ?? '', price_monthly: Number(edit?.price_monthly ?? 1), price_yearly: Number(edit?.price_yearly ?? 10), max_products: edit?.max_products ?? 0, features: edit?.features.join('; ') ?? '', promotions: edit?.promotions ?? false, rank: edit?.rank ?? 0, active: edit?.active ?? true };
+  const { data } = useApi<any[]>(`/admin/plans?v=${n}`);
+  const plan = data?.find(p => p.code === 'lifetime');
   return <div className="space-y-3">
-    <p className="text-xs text-ink/60">{t('max_products à 0 signifie illimité. Séparez les avantages par des points-virgules.')}</p>
-    <Editor key={`${edit?.id}-${n}`} initial={value} label={edit ? 'Modifier la formule' : 'Créer la formule'} save={async v => { await api(edit ? `/admin/plans/${edit.id}` : '/admin/plans', edit ? 'PUT' : 'POST', { ...v, max_products: Number(v.max_products) || null, features: v.features.split(';').map((s: string) => s.trim()).filter(Boolean) }); setEdit(null); setN(x => x + 1); }} />
-    <List key={n} path="/admin/plans" row={p => <><Grow><strong>{p.name}</strong> · {pi(p.price_monthly)} / {pi(p.price_yearly)} · {p.max_products ?? '∞'} {!p.active && '(off)'}</Grow><Btn onClick={() => setEdit(p)}>Modifier</Btn></>} />
-    <h3 className="text-lg">{t('Abonnés')}</h3>
-    <List path="/admin/subscriptions" row={(s, act) => <><Grow>@{s.username} · {s.plan} · {date(s.starts_at)} → {date(s.ends_at)}{s.suspended && <span className="chip">{t('Suspendu')}</span>}</Grow><Btn onClick={() => act(`/admin/subscriptions/${s.id}`, 'POST', { suspended: !s.suspended })}>{s.suspended ? 'Réactiver' : 'Suspendre'}</Btn></>} />
+    <p className="text-xs text-ink/60">{t('Prix unique payé par chaque nouveau marchand, valable à vie.')}</p>
+    {plan && <Editor key={n} initial={{ price: Number(plan.price_monthly), active: plan.active }} label="Enregistrer" save={async v => { await api(`/admin/plans/${plan.id}`, 'PUT', { code: plan.code, name: plan.name, price_monthly: v.price, price_yearly: v.price, max_products: null, features: plan.features, promotions: true, rank: plan.rank, active: v.active }); setN(x => x + 1); }} />}
+    <h3 className="text-lg">{t('Marchands inscrits')}</h3>
+    <List path="/admin/subscriptions" row={(s, act) => <><Grow>@{s.username} · {date(s.starts_at)}{s.suspended && <span className="chip">{t('Suspendu')}</span>}</Grow><Btn onClick={() => act(`/admin/subscriptions/${s.id}`, 'POST', { suspended: !s.suspended })}>{s.suspended ? 'Réactiver' : 'Suspendre'}</Btn></>} />
   </div>;
 }
 function Commissions() {
@@ -100,7 +99,7 @@ const Payments = () => <List path="/admin/payments" row={p => <><Grow>@{p.userna
 const Audit = () => <List path="/admin/audit" row={a => <Grow>{new Date(a.at).toLocaleString()} · @{a.actor ?? 'système'} · <strong>{a.action}</strong> · {a.target}</Grow>} />;
 
 export function Admin() {
-  const tabs: [string, string, () => ReactNode][] = [['', 'Vue générale', Dashboard], ['stores', 'Boutiques', Stores], ['products', 'Produits', Products], ['categories', 'Catégories', Categories], ['plans', 'Abonnements', Plans], ['commissions', 'Commissions', Commissions], ['payouts', 'Reversements', Payouts], ['reports', 'Litiges', Reports], ['users', 'Utilisateurs', Users], ['payments', 'Paiements', Payments], ['audit', 'Journal', Audit]];
+  const tabs: [string, string, () => ReactNode][] = [['', 'Vue générale', Dashboard], ['stores', 'Boutiques', Stores], ['products', 'Produits', Products], ['categories', 'Catégories', Categories], ['plans', 'Inscription', Plans], ['commissions', 'Commissions', Commissions], ['payouts', 'Reversements', Payouts], ['reports', 'Litiges', Reports], ['users', 'Utilisateurs', Users], ['payments', 'Paiements', Payments], ['audit', 'Journal', Audit]];
   const Inner = () => {
     const { me } = useSession();
     if (!me!.roles.some(r => r !== 'merchant')) return <p className="card">{t('Accès réservé à l’administration.')}</p>;

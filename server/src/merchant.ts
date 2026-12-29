@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Q } from './db.ts';
 import { activeSubscription, amount, audit, fail, guards, id, notify, parse, requireSubscription, type Ctx } from './http.ts';
 import { balances } from './finance.ts';
+import { releasePayment } from './payments.ts';
 
 const text = (max: number) => z.string().trim().max(max).default('');
 const media = z.string().regex(/^\/api\/media\/[0-9a-f-]{36}$/, 'Image non reconnue');
@@ -32,18 +33,23 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
   const { db, config } = ctx;
   const g = guards(ctx);
 
-  app.get('/api/plans', async () => db.q('select * from subscription_plans where active order by rank,id'));
+  app.get('/api/plans', async () => db.q(`select * from subscription_plans where active and code='lifetime'`));
 
   app.post('/api/merchant/subscribe', async req => {
     const u = await g.user(req);
-    const b = parse(z.object({ planId: z.number().int(), period: z.enum(['month', 'year']), acceptTerms: z.literal(true) }), req.body);
-    const [plan] = await db.q('select * from subscription_plans where id=$1 and active', [b.planId]);
-    if (!plan) fail(404, 'Formule indisponible');
-    const value = b.period === 'month' ? plan.price_monthly : plan.price_yearly;
-    const [p] = await db.q(`insert into payments(user_id,purpose,plan_id,period,amount) values($1,'subscription',$2,$3,$4) returning id`,
-      [u.id, plan.id, b.period, value]);
-    await audit(db.q, u.id, 'merchant.terms_accepted', `payment:${p.id}`);
-    return { ref: p.id, amount: Number(value), memo: `${config.APP_NAME} - formule ${plan.name}` };
+    parse(z.object({ acceptTerms: z.literal(true) }), req.body);
+    const [plan] = await db.q(`select * from subscription_plans where code='lifetime' and active`);
+    if (!plan) fail(404, "L'inscription marchand est momentanément fermée");
+    return db.tx(async q => {
+      await q('select 1 from users where id=$1 for update', [u.id]);
+      if ((await q(`select 1 from subscriptions where user_id=$1 and period='life'`, [u.id])).length) fail(409, 'Vous êtes déjà marchand à vie');
+      for (const old of await q(`select id from payments where user_id=$1 and purpose='subscription' and status='created' and pi_payment_id is null for update`, [u.id]))
+        await releasePayment(q, old.id);
+      const [p] = await q(`insert into payments(user_id,purpose,plan_id,period,amount) values($1,'subscription',$2,'life',$3) returning id`,
+        [u.id, plan.id, plan.price_monthly]);
+      await audit(q, u.id, 'merchant.terms_accepted', `payment:${p.id}`);
+      return { ref: p.id, amount: Number(plan.price_monthly), memo: `${config.APP_NAME} - inscription marchand à vie` };
+    });
   });
 
   app.post('/api/media', { bodyLimit: 1_000_000 }, async req => {

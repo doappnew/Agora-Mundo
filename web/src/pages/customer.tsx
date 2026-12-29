@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { date, pi, status, t } from '../i18n.ts';
+import { LEGAL } from '../legal.ts';
 import { Empty, Grid, Guard, State, useAction } from '../ui.tsx';
 
 function CartView() {
@@ -72,7 +73,7 @@ function FavoriteList() {
 }
 export const Favorites = () => <div className="space-y-4"><h1 className="text-3xl">{t('Favoris')}</h1><Guard><FavoriteList /></Guard></div>;
 
-const NOTIFICATIONS: Record<string, string> = { order_paid: 'Votre paiement est confirmé', new_order: 'Nouvelle commande', order_status: 'Votre commande avance', subscription_paid: 'Abonnement activé', funds_available: 'Fonds disponibles', payout: 'Reversement effectué', message: 'Nouveau message', dispute: 'Un litige a été ouvert', report_closed: 'Votre dossier est clos', store_moderated: 'Le statut de votre boutique a changé' };
+const NOTIFICATIONS: Record<string, string> = { order_paid: 'Votre paiement est confirmé', new_order: 'Nouvelle commande', order_status: 'Votre commande avance', subscription_paid: 'Vous êtes marchand à vie', funds_available: 'Fonds disponibles', payout: 'Reversement effectué', message: 'Nouveau message', dispute: 'Un litige a été ouvert', report_closed: 'Votre dossier est clos', store_moderated: 'Le statut de votre boutique a changé' };
 function AccountView() {
   const { me, logout } = useSession();
   const { data } = useApi<any[]>('/notifications');
@@ -90,12 +91,6 @@ function AccountView() {
 }
 export const Account = () => <Guard><AccountView /></Guard>;
 
-const LEGAL: Record<string, [string, string[]]> = {
-  terms: ['Conditions d’utilisation', ['Agora Mundo met en relation des acheteurs et des marchands indépendants. Chaque marchand est responsable de ses produits.', 'Les prix sont exprimés en Pi. Les produits illégaux, dangereux ou contrefaits sont interdits et peuvent être retirés.', 'Un litige peut être ouvert avant la confirmation de réception.']],
-  privacy: ['Politique de confidentialité', ['Nous recevons de Pi Network votre identifiant d’application et votre pseudo. Aucun e-mail ni mot de passe n’est demandé.', 'Le nom, le téléphone et l’adresse saisis à la commande sont transmis aux seuls marchands concernés pour la livraison.', 'Vous pouvez demander la suppression de vos données ; les écritures comptables sont conservées.']],
-  merchants: ['Conditions applicables aux marchands', ['Un abonnement payé en Pi est nécessaire pour vendre. Une commission, affichée dans votre registre, est prélevée sur les articles vendus.', 'Les fonds deviennent disponibles quand l’acheteur confirme la réception, puis sont reversés par l’administration.', 'La boutique peut être suspendue en cas de non-respect des règles.']],
-  refunds: ['Livraison et remboursement', ['Chaque marchand fixe ses frais et sa politique de livraison et de retour.', 'En cas de litige, l’administration examine le dossier. Un remboursement est exécuté sur la blockchain Pi et tracé.']],
-};
 export function Legal() {
   const [title, body] = LEGAL[useParams().page ?? ''] ?? LEGAL.terms;
   return <article className="card mx-auto max-w-2xl space-y-3"><h1 className="text-3xl">{t(title)}</h1><p className="chip">{t('Projet à faire relire par un juriste')}</p>{body.map(p => <p key={p} className="text-sm">{t(p)}</p>)}</article>;

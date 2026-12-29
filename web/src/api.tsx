@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { t } from './i18n.ts';
 
+/** Doit correspondre à la version attendue par le serveur. */
+export const PRIVACY_VERSION = 1;
 declare global { interface Window { Pi?: any } }
 let token = (() => { try { return sessionStorage.getItem('token'); } catch { return null; } })();
 const keep = (v: string | null) => { token = v; try { v ? sessionStorage.setItem('token', v) : sessionStorage.removeItem('token'); } catch { /* session en mémoire */ } };
@@ -26,7 +28,7 @@ export function useApi<T = any>(path: string | null) {
 }
 
 interface Me { username: string; roles: string[]; unread: number; store: null | { slug: string; name: string }; subscription: null | { code: string; plan_name: string; ends_at: string; promotions: boolean } }
-interface Session { me: Me | null; login: () => Promise<boolean>; logout: () => void; refresh: () => Promise<void>; toast: (m: string) => void; pay: (i: Intent) => Promise<string> }
+interface Session { me: Me | null; ready: boolean; login: () => Promise<boolean>; logout: () => void; refresh: () => Promise<void>; toast: (m: string) => void; pay: (i: Intent) => Promise<string> }
 export interface Intent { ref: number; amount: number; memo: string }
 const Ctx = createContext<Session>(null!);
 export const useSession = () => useContext(Ctx);
@@ -34,16 +36,19 @@ export const useSession = () => useContext(Ctx);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [message, setMessage] = useState('');
+  const [ready, setReady] = useState(!token);
   const toast = useCallback((m: string) => { setMessage(m); setTimeout(() => setMessage(''), 4500); }, []);
-  const refresh = useCallback(async () => { if (token) await api<Me>('/me').then(setMe, () => setMe(null)); }, []);
+  const refresh = useCallback(async () => { if (token) await api<Me>('/me').then(setMe, () => setMe(null)); setReady(true); }, []);
   useEffect(() => { window.Pi?.init({ version: '2.0', sandbox: import.meta.env.VITE_PI_SANDBOX === 'true' }); refresh(); }, [refresh]);
 
   const login = async () => {
     if (!window.Pi) { toast(t('Ouvrez l’application dans Pi Browser pour vous connecter.')); return false; }
     try {
       const pending: any[] = [];
-      const auth = await window.Pi.authenticate(['username', 'payments'], (p: any) => pending.push(p));
-      keep((await api<{ token: string }>('/auth/pi', 'POST', { accessToken: auth.accessToken })).token);
+      // Hors de Pi Browser, le SDK ne répond jamais : on n'attend pas indéfiniment.
+      const auth: any = await Promise.race([window.Pi.authenticate(['username', 'payments'], (p: any) => pending.push(p)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error(t('Pi n’a pas répondu. Ouvrez l’application dans Pi Browser.'))), 60_000))]);
+      keep((await api<{ token: string }>('/auth/pi', 'POST', { accessToken: auth.accessToken, privacyVersion: PRIVACY_VERSION })).token);
       for (const p of pending) await api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(e => toast(e.message));
       await refresh();
       return true;
@@ -66,7 +71,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ me, login, logout: () => { keep(null); setMe(null); }, refresh, toast, pay }}>
+    <Ctx.Provider value={{ me, ready, login, logout: () => { keep(null); setMe(null); }, refresh, toast, pay }}>
       {children}
       {message && <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl bg-ink px-4 py-3 text-sm text-cream shadow-xl">{message}</div>}
     </Ctx.Provider>

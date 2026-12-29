@@ -1,7 +1,7 @@
 # État d'avancement (29 décembre 2026)
 
 ## Fait et testé automatiquement (API)
-Connexion Pi vérifiée côté serveur, abonnement, boutique, produits, recherche, panier multi-boutiques, paiement (idempotence, montant, annulation), commissions, registre immuable, livraison, avis, litige et remboursement, reversement vérifié, isolation des boutiques, expiration.
+Parcours d’entrée (bienvenue, confidentialité acceptée et enregistrée, connexion), connexion Pi vérifiée côté serveur, inscription marchand unique à vie, boutique, produits, recherche, panier multi-boutiques, paiement (idempotence, montant, annulation), commissions, registre immuable, livraison, avis, litige et remboursement, reversement vérifié, isolation des boutiques, expiration.
 
 ## Parcouru dans un navigateur (SDK Pi simulé)
 Devenir marchand, créer la boutique, publier deux produits, acheter, expédier, réceptionner, tableau de bord.

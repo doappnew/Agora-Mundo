@@ -32,7 +32,7 @@ export function useAction() {
   return { busy, run };
 }
 
-export interface Card { id: number; title: string; price: string; promo_price: string | null; rating: string; rating_count: number; store_name: string; store_slug: string; verification: string; image: string | null; stock: number; only_variant: number | null }
+export interface Card { sales: number; country: string; city: string; since: number; id: number; title: string; price: string; promo_price: string | null; rating: string; rating_count: number; store_name: string; store_slug: string; verification: string; image: string | null; stock: number; only_variant: number | null }
 
 export function ProductCard({ p }: { p: Card }) {
   const { me, login } = useSession();
@@ -50,13 +50,14 @@ export function ProductCard({ p }: { p: Card }) {
       <div className="flex flex-1 flex-col gap-1 p-3">
         <Link to={`/product/${p.id}`} className="line-clamp-2 text-sm font-bold">{p.title}</Link>
         <Link to={`/store/${p.store_slug}`} className="truncate text-xs text-leaf">{p.store_name}{p.verification === 'verified' && ' ✓'}</Link>
-        <div className="text-xs text-ink/60">{p.rating_count ? `★ ${Number(p.rating).toFixed(1)} (${p.rating_count})` : t('Pas encore noté')} · {p.stock > 0 ? t('En stock') : t('Épuisé')}</div>
+        <div className="text-xs text-ink/60">{p.rating_count ? `★ ${Number(p.rating).toFixed(1)} (${p.rating_count})` : t('Pas encore noté')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</div>
+        <div className="truncate text-[11px] text-ink/50">📍 {p.city} · {t('depuis')} {p.since}{p.stock < 1 && ` · ${t('Épuisé')}`}</div>
         <div className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-1">
-          <strong className="text-lg">{pi(p.promo_price ?? p.price)}</strong>
+          <strong className="text-xl text-coral">{pi(p.promo_price ?? p.price)}</strong>
           {p.promo_price && <s className="text-xs text-ink/40">{pi(p.price)}</s>}
         </div>
         {p.only_variant
-          ? <button className="btn-hot mt-2 !py-2" disabled={busy || p.stock < 1} onClick={add}>{t('Ajouter au panier')}</button>
+          ? <button className="btn-hot mt-2 !px-2 !py-2 whitespace-nowrap !text-[13px]" disabled={busy || p.stock < 1} onClick={add}>{t('Ajouter au panier')}</button>
           : <Link className="btn-soft mt-2 !py-2" to={`/product/${p.id}`}>{t('Voir le produit')}</Link>}
       </div>
     </article>
