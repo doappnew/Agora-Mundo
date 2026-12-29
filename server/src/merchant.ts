@@ -8,7 +8,7 @@ import { releasePayment } from './payments.ts';
 const text = (max: number) => z.string().trim().max(max).default('');
 const media = z.string().regex(/^\/api\/media\/[0-9a-f-]{36}$/, 'Image non reconnue');
 const storeBody = z.object({
-  name: z.string().trim().min(3).max(60), slug: z.string().regex(/^[a-z0-9-]{3,40}$/, '3 à 40 caractères : a-z, 0-9, tiret'),
+  name: z.string().trim().min(3).max(60), slug: z.string().regex(/^[a-z0-9-]{3,40}$/, 'Identifiant : 3 à 40 caractères, minuscules, chiffres et tirets'),
   description: text(500), about: text(2000), country: z.string().trim().min(2).max(60), city: z.string().trim().min(1).max(80),
   address: text(200), contact: text(100), shipping_policy: text(2000), return_policy: text(2000),
   shipping_fee: z.coerce.number().min(0).max(1e6).default(0),

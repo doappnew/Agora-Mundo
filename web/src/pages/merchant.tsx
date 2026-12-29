@@ -35,6 +35,9 @@ export function Become() {
 }
 
 const EMPTY_STORE = { name: '', slug: '', description: '', about: '', country: '', city: '', address: '', contact: '', shipping_policy: '', return_policy: '', shipping_fee: 0, wallet_address: '', logo_url: null as string | null, banner_url: null as string | null };
+/** Adresse publique de boutique : minuscules sans accents, chiffres et tirets. */
+const slugify = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 40);
+const trimSlug = (s: string) => s.replace(/-+$/, '');
 function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   const [f, set] = useState(initial);
   const { busy, run } = useAction();
@@ -42,9 +45,13 @@ function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
   const field = (k: keyof typeof EMPTY_STORE, label: string, long = false, required = false) => <label className="block text-xs font-bold">{t(label)}
     {long ? <textarea className="field mt-1" rows={3} value={String(f[k] ?? '')} onChange={e => set({ ...f, [k]: e.target.value })} />
       : <input className="field mt-1" required={required} value={String(f[k] ?? '')} onChange={e => set({ ...f, [k]: e.target.value })} />}</label>;
+  // À la création, l'identifiant suit le nom tant qu'il n'a pas été modifié à la main.
+  const rename = (name: string) => set(x => ({ ...x, name, slug: !initial.slug && x.slug === trimSlug(slugify(x.name)) ? trimSlug(slugify(name)) : x.slug }));
   return (
-    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, shipping_fee: Number(f.shipping_fee) }), t('Boutique enregistrée'))) refresh(); }}>
-      {field('name', 'Nom commercial', false, true)}{field('slug', 'Identifiant (adresse publique)', false, true)}
+    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, slug: trimSlug(f.slug), shipping_fee: Number(f.shipping_fee) }), t('Boutique enregistrée'))) refresh(); }}>
+      <label className="block text-xs font-bold">{t('Nom commercial')}<input className="field mt-1" required minLength={3} maxLength={60} value={f.name} onChange={e => rename(e.target.value)} /></label>
+      <label className="block text-xs font-bold">{t('Identifiant (adresse publique)')}<input className="field mt-1" required minLength={3} autoCapitalize="none" value={f.slug} onChange={e => set({ ...f, slug: slugify(e.target.value) })} />
+        <span className="mt-1 block font-normal text-ink/60">{t('Rempli automatiquement. Exemple : infinity-store')}</span></label>
       {field('country', 'Pays', false, true)}{field('city', 'Ville', false, true)}
       {field('address', 'Adresse commerciale (facultative)')}{field('contact', 'Coordonnées de contact')}
       {field('shipping_fee', 'Frais de livraison (Pi)')}{field('wallet_address', 'Adresse publique de votre portefeuille Pi (G…)')}
