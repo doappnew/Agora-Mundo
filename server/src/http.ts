@@ -21,7 +21,7 @@ export const parse = <T extends z.ZodType>(schema: T, data: unknown): z.infer<T>
 export const id = (v: unknown) => parse(z.coerce.number().int().positive(), v);
 export const amount = z.coerce.number().positive().max(1e9).transform(n => Math.round(n * 1e7) / 1e7);
 
-const key = (c: Config) => new TextEncoder().encode(c.SESSION_SECRET);
+const key = (c: Config) => new TextEncoder().encode(c.SESSION_SECRET!);
 export const signSession = (c: Config, userId: number) =>
   new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(String(userId)).setExpirationTime('12h').sign(key(c));
 

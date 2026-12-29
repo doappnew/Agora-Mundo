@@ -3,7 +3,8 @@ const env = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(3000),
   DATABASE_URL: z.string(),
-  SESSION_SECRET: z.string().min(32),
+  // Facultatif : s'il est absent, le serveur en génère un et le garde en base (voir session-secret.ts).
+  SESSION_SECRET: z.preprocess(v => v || undefined, z.string().min(32).optional()),
   PI_API_KEY: z.string().min(1),
   PI_API_BASE: z.string().url().default('https://api.minepi.com'),
   PI_HORIZON_URL: z.string().url().default('https://api.testnet.minepi.com'),
