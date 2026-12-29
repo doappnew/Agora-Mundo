@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { t } from './i18n.ts';
-import { initPi, piAuthenticate, PiError, waitForPi } from './pi.ts';
+import { initPi, piAuthenticate, piAuthorisePayments, PiError, waitForPi } from './pi.ts';
 
 /** Doit correspondre à la version attendue par le serveur. */
 export const PRIVACY_VERSION = 1;
@@ -41,6 +41,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => { if (token) await api<Me>('/me').then(setMe, () => setMe(null)); setReady(true); }, []);
   useEffect(() => { waitForPi().then(ok => ok && initPi()); refresh(); }, [refresh]);
 
+  // Trace du point d'échec (aucun jeton ni identité), pour le diagnostic.
+  const trace = (stage: string, detail: string) => { fetch(`/api/client-error?${new URLSearchParams({ stage, message: detail, host: location.host })}`).catch(() => {}); };
+  const resumePayments = async (pending: any[]) => {
+    for (const p of pending) await api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(e => toast(e.message));
+  };
+
   const login = async () => {
     let stage = 'pi';
     try {
@@ -48,14 +54,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const auth: any = await piAuthenticate((p: any) => pending.push(p));
       stage = 'serveur';
       keep((await api<{ token: string }>('/auth/pi', 'POST', { accessToken: auth.accessToken, privacyVersion: PRIVACY_VERSION })).token);
-      for (const p of pending) await api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(e => toast(e.message));
+      await resumePayments(pending);
       await refresh();
       return true;
     } catch (e: any) {
       const message = String(e?.message ?? e ?? t('Connexion impossible'));
-      // Trace du point d'échec (aucun jeton ni identité), pour le diagnostic.
-      const detail = e instanceof PiError ? e.detail : message.slice(0, 120);
-      fetch(`/api/client-error?${new URLSearchParams({ stage, message: detail, host: location.host })}`).catch(() => {});
+      trace(stage, e instanceof PiError ? e.detail : message.slice(0, 120));
       // Assez long pour être lu ou capturé.
       toast(stage === 'pi' ? message : `${message} (${t('serveur')})`, 15_000);
       return false;
@@ -66,6 +70,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const pay = async ({ ref, amount, memo }: Intent) => {
     // Une session reprise n'a pas forcément l'autorisation de paiement côté SDK.
     if (!window.Pi || !(await login())) throw new Error(t('Le paiement nécessite Pi Browser.'));
+    const pending: any[] = [];
+    try { await piAuthorisePayments((p: any) => pending.push(p)); }
+    catch (e: any) { trace('paiement', e.detail ?? ''); throw e; }
+    await resumePayments(pending);
     return new Promise<string>((resolve, reject) => {
       let piId = '';
       window.Pi.createPayment({ amount, memo, metadata: { ref } }, {
