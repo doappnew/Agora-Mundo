@@ -34,36 +34,27 @@ export function useAction() {
 
 export interface Card { sales: number; country: string; city: string; since: number; id: number; title: string; price: string; promo_price: string | null; rating: string; rating_count: number; store_name: string; store_slug: string; verification: string; image: string | null; stock: number; only_variant: number | null }
 
+/** Carte produit à la manière des grandes places de marché : photo, titre, prix, puis les détails réels. */
 export function ProductCard({ p }: { p: Card }) {
-  const { me, login } = useSession();
-  const { busy, run } = useAction();
-  const add = async () => {
-    if (!me && !(await login())) return;
-    await run(() => api('/cart', 'PUT', { variantId: p.only_variant, quantity: 1 }), t('Ajouté au panier'));
-  };
+  const price = Number(p.promo_price ?? p.price);
+  const off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-sand transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={`/product/${p.id}`} className="relative block aspect-square bg-sand">
-        {p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />}
-        {p.promo_price && <span className="chip absolute left-2 top-2 bg-coral text-white">{t('Promo')}</span>}
+    <article className="min-w-0 overflow-hidden rounded-lg bg-white ring-1 ring-sand">
+      <Link to={`/product/${p.id}`} className="block">
+        <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
+        <span className="block space-y-0.5 p-2">
+          <span className="line-clamp-2 text-[13px] leading-snug">{p.title}</span>
+          {p.rating_count > 0 && <span className="block text-[11px] text-ink/60">★ {Number(p.rating).toFixed(1)} ({p.rating_count})</span>}
+          {off > 0 && <span className="block text-[11px] font-bold text-coral">{t('Promo')} −{off} %</span>}
+          <span className="flex flex-wrap items-baseline gap-x-1.5"><strong className="text-base">{pi(price)}</strong>{p.promo_price && <s className="text-[11px] text-ink/40">{pi(p.price)}</s>}</span>
+          <span className="block text-[11px] text-ink/60">{p.stock < 1 ? t('Épuisé') : t('Min. : 1 pièce')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</span>
+          <span className="block truncate text-[11px] text-ink/50">{p.verification === 'verified' && <strong className="text-leaf">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
+        </span>
       </Link>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <Link to={`/product/${p.id}`} className="line-clamp-2 text-sm font-bold">{p.title}</Link>
-        <Link to={`/store/${p.store_slug}`} className="truncate text-xs text-leaf">{p.store_name}{p.verification === 'verified' && ' ✓'}</Link>
-        <div className="text-xs text-ink/60">{p.rating_count ? `★ ${Number(p.rating).toFixed(1)} (${p.rating_count})` : t('Pas encore noté')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</div>
-        <div className="truncate text-[11px] text-ink/50">📍 {p.city} · {t('depuis')} {p.since}{p.stock < 1 && ` · ${t('Épuisé')}`}</div>
-        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-1">
-          <strong className="text-xl text-coral">{pi(p.promo_price ?? p.price)}</strong>
-          {p.promo_price && <s className="text-xs text-ink/40">{pi(p.price)}</s>}
-        </div>
-        {p.only_variant
-          ? <button className="btn-hot mt-2 !px-2 !py-2 whitespace-nowrap !text-[13px]" disabled={busy || p.stock < 1} onClick={add}>{t('Ajouter au panier')}</button>
-          : <Link className="btn-soft mt-2 !py-2" to={`/product/${p.id}`}>{t('Voir le produit')}</Link>}
-      </div>
     </article>
   );
 }
-export const Grid = ({ items }: { items: Card[] }) => <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.map(p => <ProductCard key={p.id} p={p} />)}</div>;
+export const Grid = ({ items }: { items: Card[] }) => <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">{items.map(p => <ProductCard key={p.id} p={p} />)}</div>;
 
 /** Réduit la photo dans le navigateur avant envoi. */
 export async function uploadImage(file: File): Promise<string> {

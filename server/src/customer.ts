@@ -168,6 +168,8 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   // Messagerie client ↔ boutique
+  app.get('/api/messages', async req => db.q(`select distinct on (m.store_id) s.slug,s.name,s.logo_url,m.body,m.from_store,m.created_at
+     from messages m join stores s on s.id=m.store_id where m.customer_id=$1 order by m.store_id,m.id desc`, [(await g.user(req)).id]));
   app.get<{ Params: { slug: string } }>('/api/messages/:slug', async req => db.q(
     `select m.from_store,m.body,m.created_at from messages m join stores s on s.id=m.store_id
      where s.slug=$1 and m.customer_id=$2 order by m.id limit 200`, [req.params.slug, (await g.user(req)).id]));

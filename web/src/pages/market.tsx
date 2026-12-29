@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
-import { Market } from '../art.tsx';
 import { date, lang, pi, t } from '../i18n.ts';
-import { Empty, Grid, ProductCard, State, Verified, useAction, type Card } from '../ui.tsx';
+import { Empty, Grid, Guard, ProductCard, State, Verified, useAction, type Card } from '../ui.tsx';
 
 const catName = (c: any) => (lang === 'fr' ? c.name_fr : c.name_en);
 
@@ -22,61 +21,53 @@ const StoreRow = ({ items }: { items: any[] }) => (
       <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{s.city}, {s.country}</span><Verified v={s.verification} /></span></Link>)}
   </div>
 );
-const Section = ({ title, items, more }: { title: string; items: Card[]; more?: string }) => items.length ? <section className="space-y-3">
-  <div className="flex items-baseline justify-between gap-3"><h2 className="text-2xl">{t(title)}</h2>{more && <Link className="text-xs font-bold text-coral" to={more}>{t('Tout voir')} →</Link>}</div>
-  <Grid items={items} /></section> : null;
+const SHORTCUTS: [string, string, string][] = [['🗂️', 'Explorer par catégories', '/markets'], ['🏪', 'Voir les boutiques', '/stores'], ['💼', 'Vendre sur Agora Mundo', '/become-merchant'], ['📦', 'Suivre mes commandes', '/orders']];
+const TRUST = [['🔒', 'Paiement Pi vérifié', 'Confirmé par le serveur'], ['📦', 'Réception confirmée', 'Avant le règlement du vendeur'], ['⚖️', 'Litiges examinés', 'Par notre équipe']];
 
-const SLIDES = [
-  { title: 'Le grand marché du monde, payé en Pi.', text: 'Des boutiques indépendantes réunies au même endroit.', cta: 'Explorer les rayons', to: '/markets', bg: 'shine-blue text-white' },
-  { title: 'Ouvrez votre boutique, à vie.', text: 'Un seul paiement, pas d’abonnement. Une commission seulement quand vous vendez.', cta: 'Devenir marchand', to: '/become-merchant', bg: 'shine-gold text-ink' },
-  { title: 'Achetez en confiance.', text: 'Le vendeur est réglé après votre confirmation de réception.', cta: 'Voir les boutiques', to: '/stores', bg: 'shine-blue text-white' },
-];
-function Hero() {
-  const [i, setI] = useState(0);
-  useEffect(() => { const timer = setInterval(() => setI(x => (x + 1) % SLIDES.length), 6000); return () => clearInterval(timer); }, []);
-  const s = SLIDES[i];
-  return (
-    <section className={`relative overflow-hidden rounded-3xl ${s.bg} px-5 py-6 shadow-xl shadow-leaf/20 md:px-10 md:py-10`}>
-      <Market className="drop-shadow-lg pointer-events-none absolute -bottom-2 -right-6 w-44 opacity-40 md:right-6 md:w-96 md:opacity-100" />
-      <div className="relative max-w-md space-y-3">
-        <h1 className="text-3xl leading-tight md:text-5xl">{t(s.title)}</h1>
-        <p className="text-sm opacity-90">{t(s.text)}</p>
-        <Link to={s.to} className={i === 1 ? 'btn' : 'btn-hot'}>{t(s.cta)} →</Link>
-        <div className="flex gap-2 pt-1">{SLIDES.map((x, n) => <button key={x.title} aria-label={`${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? 'w-7 bg-current' : 'w-2 bg-current opacity-40'}`} />)}</div>
-      </div>
-    </section>
-  );
-}
-const TRUST = [['🔒', 'Paiement Pi vérifié', 'Confirmé par le serveur'], ['📦', 'Réception confirmée', 'Avant le règlement du vendeur'], ['✅', 'Boutiques vérifiées', 'Badge attribué après contrôle'], ['⚖️', 'Litiges examinés', 'Par notre équipe']];
+const Tile = ({ title, items, to, shine }: { title: string; items: Card[]; to: string; shine: string }) => (
+  <Link to={to} className={`${shine} space-y-2 rounded-xl p-3`}>
+    <h2 className="text-lg leading-tight">{t(title)}</h2>
+    <span className="grid grid-cols-2 gap-1.5">{items.slice(0, 2).map(p => <span key={p.id} className="block min-w-0 overflow-hidden rounded-lg bg-white text-ink">
+      <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt="" loading="lazy" className="size-full object-cover" />}</span>
+      <strong className="block truncate px-1.5 py-1 text-[11px]">{pi(p.promo_price ?? p.price)}</strong></span>)}</span>
+  </Link>
+);
 
 export function Home() {
   const { data, error } = useApi<any>('/home');
-  const { me } = useSession();
+  const all = useApi<any>('/products?sort=new').data;
   return (
-    <div className="space-y-8">
-      <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
-        <Hero />
-        <aside className="card hidden flex-col justify-center gap-3 lg:flex">
-          <p className="font-display text-xl">{t('Bonjour')}, @{me?.username}</p>
-          <Link className="btn" to="/orders">{t('Mes commandes')}</Link>
-          <Link className="btn-soft" to="/favorites">{t('Favoris')}</Link>
-          <Link className="btn-soft" to={me?.subscription ? '/merchant' : '/become-merchant'}>{t(me?.subscription ? 'Ma boutique' : 'Devenir marchand')}</Link>
-        </aside>
-      </div>
-      <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">{TRUST.map(([icon, a, b]) => <li key={a} className="flex items-center gap-2.5 rounded-2xl bg-white p-3 ring-1 ring-sand"><span className="text-2xl">{icon}</span><span><strong className="block text-xs">{t(a)}</strong><span className="block text-[11px] text-ink/60">{t(b)}</span></span></li>)}</ul>
-      <State data={data} error={error}>{() => <>
-        <section className="space-y-4 rounded-3xl bg-white p-4 ring-1 ring-sand"><h2 className="text-2xl">{t('Les marchés')}</h2><CategoryTiles items={data.categories} /></section>
-        <Section title="Offres promotionnelles" items={data.promos} />
-        <Section title="Meilleures ventes" items={data.best} more="/search?sort=popular" />
-        <Section title="Nouveautés" items={data.recent} more="/search?sort=new" />
-        <Section title="Les mieux notés" items={data.rated} more="/search?sort=rating" />
-        <Section title="Produits populaires" items={data.popular} />
-        {!!data.featured.length && <section className="space-y-3"><h2 className="text-2xl">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
-        {!data.recent.length && <section className="space-y-3 rounded-3xl shine-blue p-6 text-center text-white">
-          <h2 className="text-2xl">{t('Les premières boutiques arrivent')}</h2>
-          <p className="text-sm text-cream/75">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
-          <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></section>}
-      </>}</State>
+    <div className="space-y-5">
+      <nav className="no-scrollbar -mx-4 -mt-2 flex gap-2 overflow-x-auto px-4">
+        {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex w-44 shrink-0 items-center gap-2.5 rounded-xl bg-white p-3 ring-1 ring-sand"><span className="text-2xl">{icon}</span><strong className="text-xs leading-tight">{t(label)}</strong></Link>)}
+      </nav>
+      <State data={data} error={error}>{() => {
+        const promo = !!data.promos.length, row: Card[] = promo ? data.promos : data.popular;
+        return <>
+          {row.length > 0 && <section className="space-y-2">
+            <div className="flex items-center justify-between"><div><h2 className="text-xl">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><p className="text-xs text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</p></div>
+              <Link to="/search?sort=popular" aria-label={t('Tout voir')} className="text-2xl">→</Link></div>
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{row.map(p => <Link key={p.id} to={`/product/${p.id}`} className="w-36 shrink-0">
+              <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
+              <strong className="mt-1 block truncate text-sm">{pi(p.promo_price ?? p.price)}</strong>
+              <span className="block truncate text-[11px] text-ink/60">{p.title}</span></Link>)}</div>
+          </section>}
+          {data.recent.length > 1 && <div className="grid grid-cols-2 gap-2">
+            <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-blue text-white" />
+            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="shine-gold" />
+          </div>}
+        </>;
+      }}</State>
+      <ul className="grid grid-cols-3 gap-2 rounded-xl bg-cream p-3">{TRUST.map(([icon, a, b]) => <li key={a} className="text-center"><span className="text-xl">{icon}</span><strong className="block text-[11px] leading-tight">{t(a)}</strong><span className="block text-[10px] leading-tight text-ink/60">{t(b)}</span></li>)}</ul>
+      {all && <section className="space-y-2">
+        <h2 className="text-xl">{t('Pour vous')}</h2>
+        {all.items.length ? <Grid items={all.items} /> : <div className="space-y-3 rounded-xl p-6 text-center shine-blue text-white">
+          <h3 className="text-xl">{t('Les premières boutiques arrivent')}</h3>
+          <p className="text-sm">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
+          <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
+        {all.more && <Link className="btn-soft w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
+      </section>}
+      {!!data?.featured.length && <section className="space-y-2"><h2 className="text-xl">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
     </div>
   );
 }
@@ -209,4 +200,15 @@ export function Store() {
       </div>
     )}</State>
   );
+}
+
+export function Messages() {
+  const { me } = useSession();
+  const { data, error } = useApi<any[]>(me ? '/messages' : null);
+  return <Guard><div className="space-y-3"><h1 className="text-3xl">{t('Messages')}</h1><State data={data} error={error}>{() => data!.length
+    ? <>{[...data!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(m => <Link key={m.slug} to={`/store/${m.slug}`} className="card flex items-center gap-3">
+      {m.logo_url ? <img src={m.logo_url} alt="" className="size-12 rounded-full object-cover" /> : <span className="grid size-12 place-items-center rounded-full bg-sand font-bold">{m.name[0]}</span>}
+      <span className="min-w-0 flex-1"><strong className="block truncate">{m.name}</strong><span className="block truncate text-sm text-ink/60">{m.from_store ? '' : `${t('Vous')} : `}{m.body}</span></span>
+      <span className="text-[11px] text-ink/50">{date(m.created_at)}</span></Link>)}</>
+    : <Empty>{t('Aucun message. Écrivez à un vendeur depuis sa boutique.')}</Empty>}</State></div></Guard>;
 }

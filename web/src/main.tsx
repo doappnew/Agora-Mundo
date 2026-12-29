@@ -9,7 +9,7 @@ import { Logo } from './art.tsx';
 import { Gate } from './gate.tsx';
 import { Search } from './search.tsx';
 import { lang, setLang, t } from './i18n.ts';
-import { Browse, Home, Markets, Product, Stores, Store } from './pages/market.tsx';
+import { Browse, Home, Markets, Product, Stores, Store, Messages } from './pages/market.tsx';
 import { Account, Cart, Favorites, Legal, Orders } from './pages/customer.tsx';
 import { Become, Merchant } from './pages/merchant.tsx';
 import { Admin } from './pages/admin.tsx';
@@ -48,22 +48,30 @@ function Layout() {
   const { pathname } = useLocation();
   useEffect(() => { scrollTo(0, 0); }, [pathname]);
   const categories = useApi<any[]>('/categories').data?.filter(c => !c.parent_id) ?? [];
-  const links = [['/', 'Accueil', '🏠'], ['/markets', 'Marchés', '🧭'], ['/stores', 'Boutiques', '🏪'], ['/cart', 'Panier', '🛒'], ['/account', 'Mon compte', '👤']];
+  const links = [['/', 'Accueil', 'M3 11 12 3l9 8v10h-6v-6H9v6H3z'], ['/markets', 'Catégories', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['/messages', 'Messages', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
+    ['/cart', 'Panier', 'M3 4h3l2 11h10l2-8H7M9 20h.01M18 20h.01'], ['/account', 'Mon compte', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 18c1.500-4 10.500-4 12 0']];
+  const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores'].some(p => pathname.startsWith(p));
+  const tab = ({ isActive }: { isActive: boolean }) => `border-b-[3px] py-1.5 ${isActive ? 'border-leaf font-extrabold' : 'border-transparent text-ink/70'}`;
   return (
     <div className="min-h-screen pb-20 md:pb-0">
-      <header className="sticky top-0 z-40 bg-white text-ink shadow-lg shadow-leaf/15">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Link to="/" className="flex items-center gap-2 font-display text-xl font-bold"><Logo />Agora Mundo</Link>
-          <div className="order-last w-full md:order-none md:w-auto md:flex-1"><Search /></div>
-          <div className="ml-auto flex items-center gap-1">
-            <Link to="/cart" className="grid size-10 place-items-center rounded-full text-xl hover:bg-sand" aria-label={t('Panier')}>🛒</Link>
-            <Menu />
-          </div>
+      <header className="sticky top-0 z-40 border-b border-sand bg-white text-ink">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2">
+          <Link to="/" aria-label="Agora Mundo" className="flex shrink-0 items-center gap-1.5 font-display font-bold leading-none"><Logo /><span className="text-sm text-leaf md:text-xl">Agora<br className="md:hidden" /> Mundo</span></Link>
+          <div className="min-w-0 flex-1"><Search /></div>
+          <Link to="/cart" className="hidden size-10 place-items-center rounded-full text-xl hover:bg-sand md:grid" aria-label={t('Panier')}>🛒</Link>
+          <Menu />
         </div>
-        <nav className="no-scrollbar shine-blue flex gap-5 overflow-x-auto whitespace-nowrap px-4 py-2 text-xs font-bold text-white md:justify-center">
-          <NavLink to="/markets" className="hover:text-gold">☰ {t('Toutes les catégories')}</NavLink>
-          {categories.map(c => <NavLink key={c.id} to={`/market/${c.slug}`} className={({ isActive }) => isActive ? 'text-gold' : 'hover:text-gold'}>{lang === 'fr' ? c.name_fr : c.name_en}</NavLink>)}
-        </nav>
+        {tabbed && <div className="mx-auto max-w-7xl">
+          <nav className="flex gap-7 px-4 text-base">
+            <NavLink to="/" end className={tab}>{t('Produits')}</NavLink>
+            <NavLink to="/stores" className={tab}>{t('Boutiques')}</NavLink>
+            <NavLink to="/markets" className={tab}>{t('Marchés')}</NavLink>
+          </nav>
+          <nav className="no-scrollbar flex gap-5 overflow-x-auto whitespace-nowrap bg-cream px-4 text-sm">
+            <NavLink to="/" end className={tab}>{t('Tous')}</NavLink>
+            {categories.map(c => <NavLink key={c.id} to={`/market/${c.slug}`} className={tab}>{lang === 'fr' ? c.name_fr : c.name_en}</NavLink>)}
+          </nav>
+        </div>}
       </header>
       <main className="mx-auto max-w-7xl px-4 py-5">
         <Routes>
@@ -74,6 +82,7 @@ function Layout() {
           <Route path="/product/:id" element={<Product />} />
           <Route path="/stores" element={<Stores />} />
           <Route path="/store/:slug" element={<Store />} />
+          <Route path="/messages" element={<Messages />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/favorites" element={<Favorites />} />
@@ -90,7 +99,8 @@ function Layout() {
         <Link to="/legal/privacy">{t('Confidentialité')}</Link><Link to="/legal/merchants">{t('Conditions marchands')}</Link><Link to="/legal/refunds">{t('Livraison et remboursement')}</Link>
       </footer>
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center py-2 text-[11px] font-bold ${isActive ? 'text-leaf' : 'text-ink/60'}`}><span className="text-lg">{icon}</span>{t(label)}</NavLink>)}
+        {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? 'text-leaf' : 'text-ink/60'}`}>
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>{t(label)}</NavLink>)}
       </nav>
     </div>
   );

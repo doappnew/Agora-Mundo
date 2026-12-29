@@ -400,7 +400,7 @@
  "Une commission est prélevée sur chaque vente. Vos fonds sont disponibles après la confirmation de réception.": "A commission is taken on each sale. Your funds become available after receipt is confirmed.",
  "Valider et continuer": "Confirm and continue",
  "Vendez à vie": "Sell for life",
- "Voir les boutiques": "See shops",
+ "Voir les boutiques": "See the stores",
  "Vous pouvez demander la consultation, la correction ou la suppression de vos données. Les écritures comptables sont conservées.": "You may ask to see, correct or delete your data. Accounting entries are kept.",
  "Vous êtes déjà marchand.": "You are already a merchant.",
  "Vous êtes marchand à vie": "You are a lifetime merchant",
@@ -411,5 +411,16 @@
  "Commission sur chaque vente": "Commission on each sale",
  "Vous recevez": "You receive",
  "du prix des articles, plus vos frais de livraison.": "of the item price, plus your delivery fee.",
- "Vos fonds sont disponibles après la confirmation de réception.": "Your funds become available after receipt is confirmed."
+ "Vos fonds sont disponibles après la confirmation de réception.": "Your funds become available after receipt is confirmed.",
+ "Explorer par catégories": "Browse categories",
+ "Vendre sur Agora Mundo": "Sell on Agora Mundo",
+ "Suivre mes commandes": "Track my orders",
+ "Prix en Pi, fixés par les boutiques": "Prices in Pi, set by the stores",
+ "Coups de cœur": "Top picks",
+ "Pour vous": "For you",
+ "Voir plus de produits": "See more products",
+ "Min. : 1 pièce": "Min. order: 1 piece",
+ "Vous": "You",
+ "Aucun message. Écrivez à un vendeur depuis sa boutique.": "No messages. Write to a seller from their store.",
+ "Tous": "All"
 }
