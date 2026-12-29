@@ -53,7 +53,7 @@ function Layout() {
   const categories = useApi<any[]>('/categories').data?.filter(c => !c.parent_id) ?? [];
   const links = [['/', 'Accueil', 'M3 11 12 3l9 8v10h-6v-6H9v6H3z'], ['/markets', 'Catégories', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['/messages', 'Messages', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
     ['/cart', 'Panier', 'M3 4h3l2 11h10l2-8H7M9 20h.01M18 20h.01'], ['/account', 'Mon compte', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 18c1.500-4 10.500-4 12 0']];
-  const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores', '/world'].some(p => pathname.startsWith(p));
+  const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores', '/world', '/makers'].some(p => pathname.startsWith(p));
   const tab = ({ isActive }: { isActive: boolean }) => `flex items-center border-b-2 ${isActive ? 'border-ink text-lg font-bold' : 'border-transparent'}`;
   const subTab = ({ isActive }: { isActive: boolean }) => `relative flex items-center ${isActive ? 'font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-ink' : ''}`;
   return (
@@ -69,9 +69,9 @@ function Layout() {
         {tabbed && <div className="mx-auto max-w-7xl">
           <nav className="no-scrollbar flex h-[50px] items-stretch gap-7 overflow-x-auto whitespace-nowrap border-b border-sand px-3 text-base">
             <NavLink to="/" end className={tab}>{t('Produits')}</NavLink>
-            <NavLink to="/stores" className={tab}>{t('Boutiques')}</NavLink>
+            <NavLink to="/makers" className={tab}>{t('Fabricants')}</NavLink>
             <NavLink to="/world" className={tab}>{t('Mondial')}</NavLink>
-            <NavLink to="/markets" className={tab}>{t('Marchés')}</NavLink>
+            <NavLink to="/stores" className={tab}>{t('Boutiques')}</NavLink>
           </nav>
           <nav className="no-scrollbar flex h-[44px] items-stretch gap-6 overflow-x-auto whitespace-nowrap bg-cream px-3 text-[13px]">
             <NavLink to="/" end className={subTab}>{t('Tous')}</NavLink>
@@ -87,6 +87,7 @@ function Layout() {
           <Route path="/search" element={<Browse />} />
           <Route path="/product/:id" element={<Product />} />
           <Route path="/stores" element={<Stores />} />
+          <Route path="/makers" element={<div className="py-20 text-center"><h1 className="text-xl">{t('Fabricants')}</h1><p className="mt-3 inline-block rounded-full bg-cream px-5 py-2 text-base font-bold text-leaf">{t('À venir')}</p></div>} />
           <Route path="/world" element={<World />} />
           <Route path="/store/:slug" element={<Store />} />
           <Route path="/chat/:slug" element={<Chat />} />
