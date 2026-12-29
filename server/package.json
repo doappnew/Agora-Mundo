@@ -7,7 +7,7 @@
     "test": "test"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts",
     "typecheck": "tsc",
@@ -20,6 +20,7 @@
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.1",
     "@fastify/static": "^11.0.0",
+    "@stellar/stellar-sdk": "^17.5.0",
     "fastify": "^5.12.10",
     "jose": "^6.3.1",
     "pg": "^8.23.1",

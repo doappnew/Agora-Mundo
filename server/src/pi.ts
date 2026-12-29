@@ -27,6 +27,9 @@ export function piClient(config: Config) {
     get: (pid: string) => call<PiPayment>('GET', p(pid), key),
     approve: (pid: string) => call<PiPayment>('POST', `${p(pid)}/approve`, key),
     complete: (pid: string, txid: string) => call<PiPayment>('POST', `${p(pid)}/complete`, key, { txid }),
+    /** Reversement de l'application vers un utilisateur (A2U). */
+    create: (payment: { amount: number; memo: string; metadata: object; uid: string }) => call<PiPayment>('POST', '/payments', key, { payment }),
+    incomplete: async () => (await call<{ incomplete_server_payments?: PiPayment[] }>('GET', '/payments/incomplete_server_payments', key)).incomplete_server_payments ?? [],
     cancel: (pid: string) => call<PiPayment>('POST', `${p(pid)}/cancel`, key),
     /** Vérifie sur la blockchain qu'un transfert natif précis a bien eu lieu. */
     async verifyTransfer(txid: string, from: string, to: string, value: string) {

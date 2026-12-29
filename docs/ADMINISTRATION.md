@@ -10,3 +10,10 @@ Rôles : super administrateur (tout), modérateur (boutiques, produits, signalem
 - **Reversements** : payer depuis le portefeuille de l'application, coller le TXID ; il n'est accepté que si la blockchain confirme destinataire et montant.
 - **Litiges** : « Livrée » libère les fonds ; « Remboursée » exige le TXID du remboursement vers l'acheteur.
 - **Paiements « à examiner »** : argent reçu pour une commande déjà annulée. Rembourser l'acheteur à la main et conserver le TXID (pas encore d'écran dédié).
+
+## Reversement des marchands
+
+- **Confirmation automatique** : sans confirmation de l'acheteur ni litige, 7 jours après « en livraison » (21 jours après « expédiée »).
+- **Envoi automatique (Testnet seulement)** : activé quand `APP_WALLET_ADDRESS` (G…) et `APP_WALLET_SEED` (S…, secret, saisi uniquement dans Render) correspondent. Pi envoie vers le portefeuille Pi du marchand.
+- Sans la clé, le reversement reste manuel (onglet administrateur).
+- Le serveur gratuit s'endort : les envois se font quand il est éveillé.

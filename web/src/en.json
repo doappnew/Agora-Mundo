@@ -406,5 +406,6 @@
  "Vous êtes marchand à vie": "You are a lifetime merchant",
  "depuis": "since",
  "vendu(s)": "sold",
- "À la connexion, nous recevons de Pi Network votre identifiant pour cette application et votre pseudo. Nous ne demandons ni e-mail, ni mot de passe, ni phrase secrète.": "When you sign in, Pi Network gives us your identifier for this app and your username. We ask for no email, password or passphrase."
+ "À la connexion, nous recevons de Pi Network votre identifiant pour cette application et votre pseudo. Nous ne demandons ni e-mail, ni mot de passe, ni phrase secrète.": "When you sign in, Pi Network gives us your identifier for this app and your username. We ask for no email, password or passphrase.",
+ "Sans confirmation ni litige, la réception est confirmée automatiquement 7 jours après la mise en livraison (21 jours après l’expédition). Signalez tout problème avant ce délai.": "Without confirmation or dispute, receipt is confirmed automatically 7 days after the order goes out for delivery (21 days after shipping). Report any problem before then."
 }

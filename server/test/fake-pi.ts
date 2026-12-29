@@ -2,6 +2,7 @@
  *  La configuration de production refuse toute adresse autre que celles de Pi. */
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
+import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
 
 export const APP_WALLET = 'G' + 'A'.repeat(55);
 export async function fakePi(port = 0) {
@@ -9,13 +10,31 @@ export async function fakePi(port = 0) {
   const chain = new Map<string, any>();
   const server = createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
-    const body = raw ? JSON.parse(raw) : {};
+    const body = raw && req.headers['content-type']?.includes('json') ? JSON.parse(raw) : {};
     const send = (code: number, data: unknown) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); res.end(JSON.stringify(data)); };
     if (req.method === 'OPTIONS') return send(200, {});
     const url = req.url!;
     if (url === '/v2/me') {
       const name = /^Bearer test-token-(\w+)$/.exec(req.headers.authorization ?? '')?.[1];
       return name ? send(200, { uid: `uid-${name}`, username: name }) : send(401, { error: 'unauthorized' });
+    }
+    if (url === '/v2/payments' && req.method === 'POST') {
+      const x = body.payment, identifier = randomBytes(12).toString('hex');
+      const p = { identifier, user_uid: x.uid, amount: x.amount, metadata: x.metadata, direction: 'app_to_user', from_address: APP_WALLET, to_address: Keypair.random().publicKey(),
+        transaction: null, status: { developer_approved: true, transaction_verified: false, developer_completed: false, cancelled: false, user_cancelled: false } };
+      payments.set(identifier, p);
+      return send(200, p);
+    }
+    if (url === '/v2/payments/incomplete_server_payments') return send(200, { incomplete_server_payments: [...payments.values()].filter(p => p.direction === 'app_to_user' && !p.status.developer_completed && !p.status.cancelled) });
+    if (url.startsWith('/accounts/')) return send(200, { sequence: '100' });
+    if (url === '/fee_stats') return send(200, { last_ledger_base_fee: '100000' });
+    if (url === '/transactions' && req.method === 'POST') {
+      const tx: any = TransactionBuilder.fromXDR(new URLSearchParams(raw).get('tx')!, 'Pi Testnet');
+      const op = tx.operations[0], txid = Buffer.from(tx.hash()).toString('hex');
+      chain.set(txid, { type: 'payment', asset_type: 'native', from: tx.source, to: op.destination, amount: op.amount });
+      const p = payments.get(Buffer.from(tx.memo.value).toString());
+      if (p) p.transaction = { txid, verified: true };
+      return send(200, {});
     }
     const pay = /^\/v2\/payments\/([\w-]+)(?:\/(\w+))?$/.exec(url);
     if (pay) {
@@ -45,6 +64,8 @@ export async function fakePi(port = 0) {
   return {
     url: `http://localhost:${(server.address() as any).port}`,
     transfer,
+    /** Transferts enregistrés sur la fausse blockchain. */
+    transfers: () => [...chain.values()],
     /** Ce que ferait le SDK : créer le paiement chez Pi. */
     create(username: string, amount: number, metadata: object) {
       const identifier = randomBytes(12).toString('hex');
