@@ -3,6 +3,7 @@ services:
     name: agora-mundo
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /api/health
