@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { loadConfig } from '../src/config.ts';
 import { connect, migrate, type Db } from '../src/db.ts';
-import { autoConfirm, payoutKey, runPayouts } from '../src/payouts.ts';
+import { adoptWallet, autoConfirm, payoutKey, runPayouts } from '../src/payouts.ts';
 import { piClient } from '../src/pi.ts';
 import { balances } from '../src/finance.ts';
 import { fakePi } from './fake-pi.ts';
@@ -52,4 +52,11 @@ it('reverse une seule fois le net au marchand', async () => {
 it('refuse une clé qui ne correspond pas au portefeuille', () => {
   expect(payoutKey(Keypair.random().secret(), wallet.publicKey())).toBeNull();
   expect(payoutKey('', wallet.publicKey())).toBeNull();
+});
+it('déduit l’adresse publique sans jamais journaliser la clé', () => {
+  const config = { APP_WALLET_SEED: wallet.secret(), APP_WALLET_ADDRESS: '' }, logs: string[] = [];
+  adoptWallet(config, m => logs.push(m));
+  expect(config.APP_WALLET_ADDRESS).toBe(wallet.publicKey());
+  expect(logs.join()).toContain(wallet.publicKey());
+  expect(logs.join()).not.toContain(wallet.secret());
 });

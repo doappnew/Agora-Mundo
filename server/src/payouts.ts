@@ -22,6 +22,17 @@ export const autoConfirm = (ctx: Ctx) => ctx.db.tx(async q => {
   }
 });
 
+/** L'adresse publique se déduit de la clé secrète : elle peut être journalisée, la clé jamais.
+ *  Si APP_WALLET_ADDRESS est vide, l'adresse déduite est utilisée. */
+export function adoptWallet(config: { APP_WALLET_SEED: string; APP_WALLET_ADDRESS: string }, log: (m: string) => void) {
+  if (!config.APP_WALLET_SEED) return;
+  let address: string;
+  try { address = Keypair.fromSecret(config.APP_WALLET_SEED).publicKey(); }
+  catch { return log('APP_WALLET_SEED : format invalide'); }
+  config.APP_WALLET_ADDRESS ||= address;
+  log(`Adresse publique de la clé secrète : ${address}${address === config.APP_WALLET_ADDRESS ? '' : ' (différente de APP_WALLET_ADDRESS)'}`);
+}
+
 /** La clé secrète n'est acceptée que si elle correspond au portefeuille déclaré. Elle n'est jamais journalisée. */
 export function payoutKey(seed: string, appWallet: string): Keypair | null {
   if (!seed) return null;
