@@ -44,6 +44,8 @@ function Menu() {
   );
 }
 
+const Soon = ({ title }: { title: string }) => <div className="py-20 text-center"><h1 className="text-xl">{t(title)}</h1><p className="mt-3 inline-block rounded-full bg-white px-5 py-2 text-base font-bold text-leaf">{t('À venir')}</p></div>;
+
 function Layout() {
   const { pathname } = useLocation();
   const nav = useNavigate();
@@ -53,7 +55,8 @@ function Layout() {
   const categories = useApi<any[]>('/categories').data?.filter(c => !c.parent_id) ?? [];
   const links = [['/', 'Accueil', 'M3 11 12 3l9 8v10h-6v-6H9v6H3z'], ['/markets', 'Catégories', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'], ['/messages', 'Messages', 'M4 4h16v13H9l-5 4zM8 9h8M8 13h5'],
     ['/cart', 'Panier', 'M3 4h3l2 11h10l2-8H7M9 20h.01M18 20h.01'], ['/account', 'Mon compte', 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 18c1.500-4 10.500-4 12 0']];
-  const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores', '/world', '/makers'].some(p => pathname.startsWith(p));
+  if (pathname === '/makers' || pathname === '/advice') links[1] = ['/advice', 'Conseils', 'M2 12c2.500-4.500 6-7 10-7s7.500 2.500 10 7c-2.500 4.500-6 7-10 7s-7.500-2.500-10-7zM10 9l5 3-5 3z'];
+  const tabbed = pathname === '/' || ['/markets', '/market/', '/search', '/stores', '/world', '/makers', '/advice'].some(p => pathname.startsWith(p));
   const tab = ({ isActive }: { isActive: boolean }) => `flex items-center border-b-2 ${isActive ? 'border-ink text-lg font-bold' : 'border-transparent'}`;
   const subTab = ({ isActive }: { isActive: boolean }) => `relative flex items-center ${isActive ? 'font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-ink' : ''}`;
   return (
@@ -87,7 +90,8 @@ function Layout() {
           <Route path="/search" element={<Browse />} />
           <Route path="/product/:id" element={<Product />} />
           <Route path="/stores" element={<Stores />} />
-          <Route path="/makers" element={<div className="py-20 text-center"><h1 className="text-xl">{t('Fabricants')}</h1><p className="mt-3 inline-block rounded-full bg-cream px-5 py-2 text-base font-bold text-leaf">{t('À venir')}</p></div>} />
+          <Route path="/makers" element={<Soon title="Fabricants" />} />
+          <Route path="/advice" element={<Soon title="Conseils" />} />
           <Route path="/world" element={<World />} />
           <Route path="/store/:slug" element={<Store />} />
           <Route path="/chat/:slug" element={<Chat />} />

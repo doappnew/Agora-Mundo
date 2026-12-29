@@ -483,5 +483,6 @@
  "Votre boutique attend la validation de l’administrateur. Elle sera visible ensuite.": "Your store is awaiting administrator approval. It will be visible afterwards.",
  "Votre boutique devient visible après validation par l’administrateur.": "Your store becomes visible once approved by the administrator.",
  "Une boutique attend votre validation": "A store is awaiting your approval",
- "Une boutique n’est visible qu’après validation par l’administrateur, qui examine le formulaire d’inscription. Un changement de nom ou de portefeuille demande une nouvelle validation.": "A store is visible only after the administrator reviews the registration form and approves it. Changing the name or wallet requires a new approval."
+ "Une boutique n’est visible qu’après validation par l’administrateur, qui examine le formulaire d’inscription. Un changement de nom ou de portefeuille demande une nouvelle validation.": "A store is visible only after the administrator reviews the registration form and approves it. Changing the name or wallet requires a new approval.",
+ "Conseils": "Insights"
 }
