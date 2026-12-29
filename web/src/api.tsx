@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { t } from './i18n.ts';
+import { initPi, piAuthenticate, PiError, waitForPi } from './pi.ts';
 
 /** Doit correspondre à la version attendue par le serveur. */
 export const PRIVACY_VERSION = 1;
-declare global { interface Window { Pi?: any } }
 let token = (() => { try { return sessionStorage.getItem('token'); } catch { return null; } })();
 const keep = (v: string | null) => { token = v; try { v ? sessionStorage.setItem('token', v) : sessionStorage.removeItem('token'); } catch { /* session en mémoire */ } };
 
@@ -31,37 +31,21 @@ interface Me { username: string; roles: string[]; unread: number; store: null | 
 interface Session { me: Me | null; ready: boolean; login: () => Promise<boolean>; logout: () => void; refresh: () => Promise<void>; toast: (m: string) => void; pay: (i: Intent) => Promise<string> }
 export interface Intent { ref: number; amount: number; memo: string }
 const Ctx = createContext<Session>(null!);
-/** Le SDK ne doit être initialisé qu'une fois. */
-let piReady = false;
-function initPi() {
-  if (piReady || !window.Pi) return;
-  window.Pi.init({ version: '2.0' });
-  piReady = true;
-}
-/** Attend que le SDK soit chargé, puis l'initialise. Faux s'il n'arrive pas. */
-async function waitForPi(ms = 6000) {
-  for (const end = Date.now() + ms; !window.Pi && Date.now() < end;) await new Promise(r => setTimeout(r, 100));
-  initPi();
-  return !!window.Pi;
-}
 export const useSession = () => useContext(Ctx);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [message, setMessage] = useState('');
   const [ready, setReady] = useState(!token);
-  const toast = useCallback((m: string) => { setMessage(m); setTimeout(() => setMessage(''), 4500); }, []);
+  const toast = useCallback((m: string, ms = 4500) => { setMessage(m); setTimeout(() => setMessage(''), ms); }, []);
   const refresh = useCallback(async () => { if (token) await api<Me>('/me').then(setMe, () => setMe(null)); setReady(true); }, []);
-  useEffect(() => { waitForPi(); refresh(); }, [refresh]);
+  useEffect(() => { waitForPi().then(ok => ok && initPi()); refresh(); }, [refresh]);
 
   const login = async () => {
-    if (!(await waitForPi())) { toast(t('Ouvrez l’application dans Pi Browser pour vous connecter.')); return false; }
     let stage = 'pi';
     try {
       const pending: any[] = [];
-      // Hors de Pi Browser, le SDK ne répond jamais : on n'attend pas indéfiniment.
-      const auth: any = await Promise.race([window.Pi.authenticate(['username', 'payments'], (p: any) => pending.push(p)),
-        new Promise((_, reject) => setTimeout(() => reject(new Error(t('Pi n’a pas répondu. Ouvrez l’application dans Pi Browser.'))), 60_000))]);
+      const auth: any = await piAuthenticate((p: any) => pending.push(p));
       stage = 'serveur';
       keep((await api<{ token: string }>('/auth/pi', 'POST', { accessToken: auth.accessToken, privacyVersion: PRIVACY_VERSION })).token);
       for (const p of pending) await api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(e => toast(e.message));
@@ -70,8 +54,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (e: any) {
       const message = String(e?.message ?? e ?? t('Connexion impossible'));
       // Trace du point d'échec (aucun jeton ni identité), pour le diagnostic.
-      fetch(`/api/client-error?${new URLSearchParams({ stage, message: message.slice(0, 200), host: location.host })}`).catch(() => {});
-      toast(`${message} (${stage === 'pi' ? 'Pi' : t('serveur')})`);
+      const detail = e instanceof PiError ? e.detail : message.slice(0, 120);
+      fetch(`/api/client-error?${new URLSearchParams({ stage, message: detail, host: location.host })}`).catch(() => {});
+      // Assez long pour être lu ou capturé.
+      toast(stage === 'pi' ? message : `${message} (${t('serveur')})`, 15_000);
       return false;
     }
   };
