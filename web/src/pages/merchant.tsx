@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { api, useApi, useSession } from '../api.tsx';
+import { date, pi, status, t } from '../i18n.ts';
+import { Empty, Guard, State, uploadImage, useAction } from '../ui.tsx';
+
+function Plans() {
+  const { data, error } = useApi<any[]>('/plans');
+  const { me, pay, refresh, toast, login } = useSession();
+  const { busy, run } = useAction();
+  const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const [accept, setAccept] = useState(false);
+  const nav = useNavigate();
+  const choose = (planId: number) => run(async () => {
+    if (!me && !(await login())) return;
+    const result = await pay(await api('/merchant/subscribe', 'POST', { planId, period, acceptTerms: true }));
+    if (result === 'completed') { await refresh(); toast(t('Abonnement activé')); nav('/merchant/store'); }
+  });
+  return (
+    <div className="space-y-4">
+      <div className="card space-y-2 text-sm"><h2 className="text-xl">{t('Conditions commerciales')}</h2>
+        <p>{t('Abonnement payé en Pi, commission sur chaque article vendu, fonds disponibles après réception par l’acheteur.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
+        <label className="flex gap-2 font-bold"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />{t('J’accepte les conditions marchands')}</label></div>
+      <div className="flex justify-center gap-2">{(['month', 'year'] as const).map(p => <button key={p} className={period === p ? 'btn' : 'btn-soft'} onClick={() => setPeriod(p)}>{t(p === 'month' ? 'Mensuel' : 'Annuel')}</button>)}</div>
+      <State data={data} error={error}>{() => <div className="grid gap-4 md:grid-cols-3">{data!.map(plan => <div key={plan.id} className="card flex flex-col gap-3">
+        <h3 className="text-2xl">{plan.name}</h3><p className="text-3xl font-bold">{pi(period === 'month' ? plan.price_monthly : plan.price_yearly)}<span className="text-sm font-normal"> / {t(period === 'month' ? 'mois' : 'an')}</span></p>
+        <ul className="flex-1 space-y-1 text-sm">{plan.features.map((f: string) => <li key={f}>✓ {t(f)}</li>)}</ul>
+        <button className="btn-hot" disabled={!accept || busy} onClick={() => choose(plan.id)}>{me?.subscription?.code === plan.code ? t('Renouveler') : t('Choisir et payer')}</button></div>)}</div>}</State>
+    </div>
+  );
+}
+export const Become = () => <div className="space-y-4"><h1 className="text-3xl">{t('Devenir marchand')}</h1><Plans /></div>;
+
+const EMPTY_STORE = { name: '', slug: '', description: '', about: '', country: '', city: '', address: '', contact: '', shipping_policy: '', return_policy: '', shipping_fee: 0, wallet_address: '', logo_url: null as string | null, banner_url: null as string | null };
+function StoreForm({ initial }: { initial: typeof EMPTY_STORE }) {
+  const [f, set] = useState(initial);
+  const { busy, run } = useAction();
+  const { refresh } = useSession();
+  const field = (k: keyof typeof EMPTY_STORE, label: string, long = false, required = false) => <label className="block text-xs font-bold">{t(label)}
+    {long ? <textarea className="field mt-1" rows={3} value={String(f[k] ?? '')} onChange={e => set({ ...f, [k]: e.target.value })} />
+      : <input className="field mt-1" required={required} value={String(f[k] ?? '')} onChange={e => set({ ...f, [k]: e.target.value })} />}</label>;
+  return (
+    <form className="card grid gap-3 md:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (await run(() => api('/merchant/store', 'PUT', { ...f, shipping_fee: Number(f.shipping_fee) }), t('Boutique enregistrée'))) refresh(); }}>
+      {field('name', 'Nom commercial', false, true)}{field('slug', 'Identifiant (adresse publique)', false, true)}
+      {field('country', 'Pays', false, true)}{field('city', 'Ville', false, true)}
+      {field('address', 'Adresse commerciale (facultative)')}{field('contact', 'Coordonnées de contact')}
+      {field('shipping_fee', 'Frais de livraison (Pi)')}{field('wallet_address', 'Adresse publique de votre portefeuille Pi (G…)')}
+      {field('description', 'Description', true)}{field('about', 'Présentation du commerçant', true)}
+      {field('shipping_policy', 'Politique de livraison', true)}{field('return_policy', 'Politique de retour', true)}
+      {(['logo_url', 'banner_url'] as const).map(k => <label key={k} className="text-xs font-bold">{t(k === 'logo_url' ? 'Logo' : 'Bannière')}<input type="file" accept="image/*" className="field mt-1" onChange={e => { const file = e.target.files?.[0]; if (file) run(async () => { const url = await uploadImage(file); set(x => ({ ...x, [k]: url })); }); }} />{f[k] && <img src={f[k]!} alt="" className="mt-2 h-16 rounded-xl" />}</label>)}
+      <p className="text-xs text-ink/60 md:col-span-2">{t('Ne saisissez jamais votre phrase secrète ni une clé commençant par S.')}</p>
+      <button className="btn md:col-span-2" disabled={busy}>{t('Enregistrer')}</button>
+    </form>
+  );
+}
+function StoreSettings() {
+  const { me } = useSession();
+  const { data, error } = useApi<any>(me?.store ? '/merchant/store' : null);
+  if (!me?.store) return <StoreForm initial={EMPTY_STORE} />;
+  return <State data={data} error={error}>{() => <><Link className="btn-soft mb-3" to={`/store/${data.slug}`}>{t('Voir ma boutique publique')}</Link>
+    <StoreForm initial={Object.fromEntries(Object.entries(EMPTY_STORE).map(([k, v]) => [k, data[k] ?? v])) as typeof EMPTY_STORE} /></>}</State>;
+}
+
+const NEW = { title: '', category_id: 0, description: '', brand: '', reference: '', condition: 'new', price: '', promo_price: '', attributes: {} as Record<string, string>, delivery_terms: '', images: [] as string[], variants: [{ label: '', stock: 1 }] as { id?: number; label: string; stock: number }[] };
+function ProductForm({ product, done }: { product: any; done: () => void }) {
+  const [f, set] = useState<typeof NEW>(() => product ? { ...NEW, ...product, price: String(Number(product.price)), promo_price: product.promo_price ? String(Number(product.promo_price)) : '' } : NEW);
+  const cats = useApi<any[]>('/categories').data ?? [];
+  const { busy, run } = useAction();
+  const save = async (publish: boolean) => {
+    const ok = await run(async () => {
+      const body = { title: f.title, category_id: Number(f.category_id), description: f.description, brand: f.brand, reference: f.reference, condition: f.condition, price: Number(f.price), promo_price: f.promo_price ? Number(f.promo_price) : null, attributes: Object.fromEntries(Object.entries(f.attributes).filter(([, v]) => v)), delivery_terms: f.delivery_terms, images: f.images, variants: f.variants.map(v => ({ id: v.id, label: v.label, stock: Number(v.stock) })) };
+      const saved = await api(product ? `/merchant/products/${product.id}` : '/merchant/products', product ? 'PUT' : 'POST', body);
+      if (publish) await api(`/merchant/products/${saved.id}/status`, 'POST', { status: 'published' });
+    }, publish ? t('Produit publié') : t('Brouillon enregistré'));
+    if (ok) done();
+  };
+  const input = (k: 'title' | 'brand' | 'reference' | 'price' | 'promo_price', label: string, type = 'text') => <label className="block text-xs font-bold">{t(label)}<input type={type} step="any" min="0" className="field mt-1" value={f[k]} onChange={e => set({ ...f, [k]: e.target.value })} /></label>;
+  return (
+    <form className="card grid gap-3 md:grid-cols-2" onSubmit={e => { e.preventDefault(); save(false); }}>
+      {input('title', 'Nom du produit')}
+      <label className="text-xs font-bold">{t('Catégorie')}<select required className="field mt-1" value={f.category_id || ''} onChange={e => set({ ...f, category_id: Number(e.target.value) })}><option value="">—</option>{cats.map(c => <option key={c.id} value={c.id}>{c.parent_id ? '↳ ' : ''}{c.name_fr}</option>)}</select></label>
+      {input('price', 'Prix en Pi', 'number')}{input('promo_price', 'Prix promotionnel', 'number')}{input('brand', 'Marque')}{input('reference', 'Référence')}
+      <label className="text-xs font-bold">{t('État')}<select className="field mt-1" value={f.condition} onChange={e => set({ ...f, condition: e.target.value })}><option value="new">{t('Neuf')}</option><option value="used">{t('Occasion')}</option><option value="refurbished">{t('Reconditionné')}</option></select></label>
+      {['Couleur', 'Taille', 'Poids', 'Dimensions'].map(k => <label key={k} className="text-xs font-bold">{t(k)}<input className="field mt-1" value={f.attributes[k] ?? ''} onChange={e => set({ ...f, attributes: { ...f.attributes, [k]: e.target.value } })} /></label>)}
+      <label className="text-xs font-bold md:col-span-2">{t('Description')}<textarea rows={5} className="field mt-1" value={f.description} onChange={e => set({ ...f, description: e.target.value })} /></label>
+      <label className="text-xs font-bold md:col-span-2">{t('Conditions de livraison')}<textarea rows={2} className="field mt-1" value={f.delivery_terms} onChange={e => set({ ...f, delivery_terms: e.target.value })} /></label>
+      <div className="md:col-span-2"><p className="text-xs font-bold">{t('Photos (8 maximum)')}</p>
+        <input type="file" accept="image/*" multiple className="field mt-1" onChange={e => { const files = [...e.target.files ?? []]; run(async () => { for (const file of files.slice(0, 8 - f.images.length)) { const url = await uploadImage(file); set(x => ({ ...x, images: [...x.images, url] })); } }); e.target.value = ''; }} />
+        <div className="mt-2 flex flex-wrap gap-2">{f.images.map(url => <button type="button" key={url} title={t('Retirer')} onClick={() => set({ ...f, images: f.images.filter(x => x !== url) })}><img src={url} alt="" className="size-20 rounded-xl object-cover" /></button>)}</div></div>
+      <div className="space-y-2 md:col-span-2"><p className="text-xs font-bold">{t('Variantes et stock')}</p>
+        {f.variants.map((v, i) => <div key={v.id ?? `n${i}`} className="flex gap-2">{(['label', 'stock'] as const).map(k => <input key={k} className={`field ${k === 'stock' ? '!w-28' : ''}`} type={k === 'stock' ? 'number' : 'text'} min="0" aria-label={t(k === 'stock' ? 'Stock' : 'Variante')} placeholder={t('Ex. Noir, 42')} value={v[k]} onChange={e => set({ ...f, variants: f.variants.map((x, j) => j === i ? { ...x, [k]: k === 'stock' ? Number(e.target.value) : e.target.value } : x) })} />)}
+          {f.variants.length > 1 && <button type="button" onClick={() => set({ ...f, variants: f.variants.filter((_, j) => j !== i) })}>✕</button>}</div>)}
+        <button type="button" className="text-sm underline" onClick={() => set({ ...f, variants: [...f.variants, { label: '', stock: 1 }] })}>+ {t('Ajouter une variante')}</button></div>
+      <button className="btn-soft" disabled={busy}>{t('Enregistrer en brouillon')}</button>
+      <button type="button" className="btn-hot" disabled={busy} onClick={() => save(true)}>{t('Publier')}</button>
+    </form>
+  );
+}
+function Products() {
+  const { data, error, reload } = useApi<any[]>('/merchant/products');
+  const [edit, setEdit] = useState<any>(undefined);
+  const { run } = useAction();
+  if (edit !== undefined) return <><button className="btn-soft mb-3" onClick={() => setEdit(undefined)}>← {t('Retour')}</button><ProductForm product={edit} done={() => { setEdit(undefined); reload(); }} /></>;
+  const set = (id: number, s: string) => run(() => api(`/merchant/products/${id}/status`, 'POST', { status: s })).then(reload);
+  return (
+    <div className="space-y-3">
+      <button className="btn-hot" onClick={() => setEdit(null)}>+ {t('Ajouter un produit')}</button>
+      <State data={data} error={error}>{() => data!.length ? <>{data!.map(p => <div key={p.id} className="card flex flex-wrap items-center gap-3">
+        {p.images[0] && <img src={p.images[0]} alt="" className="size-14 rounded-xl object-cover" />}
+        <div className="min-w-0 flex-1"><strong className="block truncate">{p.title}</strong><span className="text-xs">{pi(p.price)} · {t('Stock')} {p.variants.reduce((s: number, v: any) => s + v.stock, 0)} · {p.views} {t('vues')} · <span className="chip">{status(p.status)}</span></span></div>
+        <button className="btn-soft !py-1.5" onClick={() => setEdit(p)}>{t('Modifier')}</button>
+        {p.status !== 'blocked' && <button className="btn-soft !py-1.5" onClick={() => set(p.id, p.status === 'published' ? 'draft' : 'published')}>{p.status === 'published' ? t('Retirer') : t('Publier')}</button>}
+        <button className="text-xs underline" onClick={() => confirm(t('Archiver ce produit ?')) && set(p.id, 'archived')}>{t('Archiver')}</button>
+      </div>)}</> : <Empty>{t('Aucun produit. Ajoutez le premier.')}</Empty>}</State>
+    </div>
+  );
+}
+
+const NEXT: Record<string, [string, string]> = { paid: ['preparing', 'Accepter et préparer'], preparing: ['shipped', 'Marquer expédiée'], shipped: ['out_for_delivery', 'En cours de livraison'] };
+function Orders() {
+  const { data, error, reload } = useApi<any[]>('/merchant/orders');
+  const { run, busy } = useAction();
+  const move = (id: number, body: object) => run(() => api(`/merchant/orders/${id}/status`, 'POST', body)).then(reload);
+  return <State data={data} error={error}>{() => data!.length ? <div className="space-y-3">{data!.map(o => <div key={o.id} className="card space-y-2 text-sm">
+    <div className="flex justify-between"><strong>n° {o.id} · @{o.customer} · {date(o.created_at)}</strong><span className="chip">{status(o.status)}</span></div>
+    {o.items.map((i: any, n: number) => <p key={n}>{i.quantity} × {i.title} {i.label} — {pi(i.price)}</p>)}
+    <p className="text-ink/60">{o.address.name} · {o.address.phone} · {o.address.line}, {o.address.city}, {o.address.country}</p>
+    <p>{t('Total')} {pi(Number(o.items_total) + Number(o.shipping_fee))} · {t('Commission')} {pi(o.commission)}</p>
+    <div className="flex gap-2">
+      {NEXT[o.status] && <button className="btn" disabled={busy} onClick={() => { const [s, label] = NEXT[o.status]; const tracking = s === 'shipped' ? prompt(t('Numéro de suivi (facultatif)')) : ''; if (tracking !== null) move(o.id, { status: s, tracking: tracking || undefined }); void label; }}>{t(NEXT[o.status][1])}</button>}
+      {['paid', 'preparing'].includes(o.status) && <button className="btn-soft" onClick={() => { const reason = prompt(t('Motif du refus (le client sera remboursé par l’administration)')); if (reason) move(o.id, { status: 'refused', reason }); }}>{t('Refuser')}</button>}
+    </div></div>)}</div> : <Empty>{t('Aucune commande pour le moment.')}</Empty>}</State>;
+}
+
+export const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="card"><p className="text-xs text-ink/60">{t(label)}</p><p className="text-xl font-bold">{value}</p></div>;
+function Overview() {
+  const [by, setBy] = useState('day');
+  const { data, error } = useApi<any>(`/merchant/stats?by=${by}`);
+  const fin = useApi<any>('/merchant/finance').data;
+  return <State data={data} error={error}>{() => {
+    const c = data.counts, max = Math.max(1, ...data.series.map((s: any) => Number(s.revenue)));
+    return <div className="space-y-4">
+      {fin && <div className="grid grid-cols-2 gap-3 md:grid-cols-4"><Stat label="Revenus bruts" value={pi(fin.balance.gross)} /><Stat label="Commissions" value={pi(fin.balance.commissions)} /><Stat label="En attente de règlement" value={pi(fin.balance.pending)} /><Stat label="Solde disponible" value={pi(fin.balance.available)} /></div>}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[['Commandes', c.orders], ['En attente', c.waiting], ['En préparation', c.preparing], ['Expédiées', c.shipped], ['Livrées', c.delivered], ['Produits disponibles', c.available], ['Produits épuisés', c.out_of_stock]].map(([l, v]) => <Stat key={l} label={l} value={v} />)}</div>
+      <div className="card"><div className="mb-3 flex flex-wrap justify-between gap-2"><h3 className="text-lg">{t('Ventes')}</h3><div className="flex gap-1">{[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([v, l]) => <button key={v} className={`chip ${by === v ? 'bg-ink text-cream' : ''}`} onClick={() => setBy(v)}>{t(l)}</button>)}</div></div>
+        {data.series.length ? <div className="flex h-40 items-end gap-1">{data.series.map((s: any) => <div key={s.period} className="flex-1 rounded-t bg-leaf" style={{ height: `${(Number(s.revenue) / max) * 100}%` }} title={`${date(s.period)} : ${pi(s.revenue)}`} />)}</div> : <p className="text-sm text-ink/60">{t('Aucune vente pour le moment.')}</p>}</div>
+      {data.products ? <div className="card overflow-x-auto"><h3 className="text-lg">{t('Produits les plus vendus et consultés')}</h3><table className="w-full text-sm"><thead><tr className="text-left text-ink/60"><th>{t('Produit')}</th><th>{t('Ventes')}</th><th>{t('Vues')}</th><th>{t('Conversion')}</th></tr></thead><tbody>{data.products.map((p: any) => <tr key={p.title}><td>{p.title}</td><td>{p.sales}</td><td>{p.views}</td><td>{p.conversion} %</td></tr>)}</tbody></table></div>
+        : <Empty>{t('Les statistiques avancées sont incluses dès la formule Business.')}</Empty>}
+    </div>;
+  }}</State>;
+}
+const KINDS: Record<string, string> = { sale: 'Vente', commission: 'Commission', release: 'Libération des fonds', payout: 'Reversement', adjustment: 'Ajustement' };
+function Finance() {
+  const { data, error } = useApi<any>('/merchant/finance');
+  return <State data={data} error={error}>{() => <div className="space-y-3">
+    <div className="card text-sm"><h3 className="text-lg">{t('Reversements reçus')}</h3>{data.payouts.map((p: any) => <p key={p.txid} className="break-all">{date(p.created_at)} · {pi(p.amount)} · {p.txid}</p>)}{!data.payouts.length && <p className="text-ink/60">{t('Aucun reversement.')}</p>}</div>
+    <div className="card overflow-x-auto"><h3 className="text-lg">{t('Registre')}</h3><table className="w-full text-sm"><tbody>{data.entries.map((e: any, i: number) => <tr key={i} className="border-t border-sand"><td>{date(e.created_at)}</td><td>{t(KINDS[e.kind] ?? e.kind)}</td><td>{t(e.account === 'merchant_pending' ? 'En attente' : 'Disponible')}</td><td className="text-right">{pi(e.amount)}</td></tr>)}</tbody></table></div></div>}</State>;
+}
+function Inbox() {
+  const messages = useApi<any[]>('/merchant/messages'), reviews = useApi<any[]>('/merchant/reviews');
+  const { run } = useAction();
+  return <div className="grid gap-4 md:grid-cols-2">
+    <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Messages')}</h3>{messages.data?.map((m, i) => <p key={i}><strong>{m.from_store ? t('Vous →') : ''} @{m.username}</strong> : {m.body} {!m.from_store && <button className="underline" onClick={() => { const body = prompt(t('Votre réponse')); if (body) run(() => api(`/merchant/messages/${m.customer_id}`, 'POST', { body })).then(messages.reload); }}>{t('Répondre')}</button>}</p>)}</div>
+    <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Avis clients')}</h3>{reviews.data?.map(r => <p key={r.id}>{'★'.repeat(r.rating)} {r.title} — {r.comment} {r.reply ? <em>↳ {r.reply}</em> : <button className="underline" onClick={() => { const reply = prompt(t('Votre réponse')); if (reply) run(() => api(`/merchant/reviews/${r.id}`, 'POST', { reply })).then(reviews.reload); }}>{t('Répondre')}</button>}</p>)}</div>
+  </div>;
+}
+
+function Space() {
+  const { me } = useSession();
+  if (!me!.store && !me!.subscription) return <Become />;
+  const tabs = [['', 'Tableau de bord'], ['products', 'Produits'], ['orders', 'Commandes'], ['finance', 'Revenus'], ['inbox', 'Messages et avis'], ['store', 'Ma boutique'], ['plan', 'Abonnement']];
+  return (
+    <div className="space-y-4">
+      {!me!.subscription && <p className="card bg-coral/10 text-sm">{t('Abonnement expiré : votre boutique est masquée du marché. Vos données et vos commandes restent accessibles.')}</p>}
+      {me!.subscription && <p className="text-xs text-ink/60">{me!.subscription.plan_name} · {t('jusqu’au')} {date(me!.subscription.ends_at)}</p>}
+      <nav className="flex gap-2 overflow-x-auto">{tabs.map(([to, l]) => <NavLink key={to} end to={`/merchant/${to}`} className={({ isActive }) => `${isActive ? 'btn' : 'btn-soft'} shrink-0 !py-1.5`}>{t(l)}</NavLink>)}</nav>
+      {!me!.store ? <StoreSettings /> : <Routes><Route index element={<Overview />} /><Route path="products" element={<Products />} /><Route path="orders" element={<Orders />} /><Route path="finance" element={<Finance />} /><Route path="inbox" element={<Inbox />} /><Route path="store" element={<StoreSettings />} /><Route path="plan" element={<Plans />} /></Routes>}
+    </div>
+  );
+}
+export const Merchant = () => <Guard><Space /></Guard>;

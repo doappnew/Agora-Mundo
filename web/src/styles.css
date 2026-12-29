@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@theme {
+  --color-ink: #0b2f2a; --color-leaf: #14665a; --color-coral: #e4573d; --color-cream: #f7f3ea; --color-sand: #e9e1d0;
+  --font-sans: "Manrope Variable", system-ui, sans-serif; --font-display: "Fraunces Variable", Georgia, serif;
+}
+@layer base { body { @apply bg-cream text-ink font-sans antialiased; } h1,h2,h3 { @apply font-display; } }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-leaf disabled:opacity-40; }
+@utility btn-hot { @apply btn bg-coral text-white hover:bg-coral/90; }
+@utility btn-soft { @apply btn bg-white text-ink ring-1 ring-sand hover:bg-sand; }
+@utility card { @apply rounded-2xl bg-white p-4 ring-1 ring-sand; }
+@utility field { @apply w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/20; }
+@utility chip { @apply inline-block rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-ink; }
