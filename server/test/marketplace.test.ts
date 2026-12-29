@@ -40,6 +40,9 @@ beforeAll(async () => {
   await db.q('drop schema public cascade').catch(() => {});
   await db.q('create schema if not exists public');
   await migrate(db);
+  // La commission de départ est vérifiée, puis ramenée à 5 % pour les calculs de ce parcours.
+  expect(Number((await db.q('select rate from commission_rules where category_id is null and store_id is null'))[0].rate)).toBe(35);
+  await db.q('update commission_rules set rate=5 where category_id is null and store_id is null');
   pi = await fakePi();
   app = await buildApp(loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, SESSION_SECRET: 'x'.repeat(40), PI_API_KEY: 'test-key', PI_API_BASE: pi.url, PI_HORIZON_URL: pi.url, APP_WALLET_ADDRESS: APP_WALLET }), db);
   for (const name of ['admin', 'awa', 'kofi', 'client']) tokens[name] = (await ok(null, 'POST', '/api/auth/pi', { accessToken: `test-token-${name}`, privacyVersion: 1 })).token;

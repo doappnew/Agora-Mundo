@@ -407,5 +407,9 @@
  "depuis": "since",
  "vendu(s)": "sold",
  "À la connexion, nous recevons de Pi Network votre identifiant pour cette application et votre pseudo. Nous ne demandons ni e-mail, ni mot de passe, ni phrase secrète.": "When you sign in, Pi Network gives us your identifier for this app and your username. We ask for no email, password or passphrase.",
- "Sans confirmation ni litige, la réception est confirmée automatiquement 7 jours après la mise en livraison (21 jours après l’expédition). Signalez tout problème avant ce délai.": "Without confirmation or dispute, receipt is confirmed automatically 7 days after the order goes out for delivery (21 days after shipping). Report any problem before then."
+ "Sans confirmation ni litige, la réception est confirmée automatiquement 7 jours après la mise en livraison (21 jours après l’expédition). Signalez tout problème avant ce délai.": "Without confirmation or dispute, receipt is confirmed automatically 7 days after the order goes out for delivery (21 days after shipping). Report any problem before then.",
+ "Commission sur chaque vente": "Commission on each sale",
+ "Vous recevez": "You receive",
+ "du prix des articles, plus vos frais de livraison.": "of the item price, plus your delivery fee.",
+ "Vos fonds sont disponibles après la confirmation de réception.": "Your funds become available after receipt is confirmed."
 }

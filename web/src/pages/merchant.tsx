@@ -26,7 +26,7 @@ export function Become() {
         : <State data={data} error={error}>{() => !data!.length ? <Empty>{t('L’inscription marchand est momentanément fermée.')}</Empty> : <div className="card space-y-4 ring-2 !ring-coral">
           <p className="text-center"><span className="font-display text-5xl font-bold text-coral">{pi(data![0].price_monthly)}</span><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-ink/60">{t('Paiement unique · à vie')}</span></p>
           <ul className="space-y-1.5 text-sm">{data![0].features.map((f: string) => <li key={f}>✓ {t(f)}</li>)}</ul>
-          <p className="rounded-xl bg-cream p-3 text-xs">{t('Une commission est prélevée sur chaque vente. Vos fonds sont disponibles après la confirmation de réception.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
+          <p className="rounded-xl bg-cream p-3 text-xs"><strong className="block">{t('Commission sur chaque vente')} : {Number(data![0].commission_rate)} %. {t('Vous recevez')} {100 - Number(data![0].commission_rate)} % {t('du prix des articles, plus vos frais de livraison.')}</strong>{t('Vos fonds sont disponibles après la confirmation de réception.')} <Link className="underline" to="/legal/merchants">{t('Lire les conditions')}</Link></p>
           <label className="flex gap-2 text-sm font-bold"><input type="checkbox" checked={accept} onChange={e => setAccept(e.target.checked)} />{t('J’accepte les conditions marchands')}</label>
           <button className="btn-hot w-full !py-3" disabled={!accept || busy} onClick={join}>{t('Payer et devenir marchand')}</button>
         </div>}</State>}

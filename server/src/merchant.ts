@@ -33,7 +33,8 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
   const { db, config } = ctx;
   const g = guards(ctx);
 
-  app.get('/api/plans', async () => db.q(`select * from subscription_plans where active and code='lifetime'`));
+  app.get('/api/plans', async () => db.q(`select p.*, (select rate from commission_rules where category_id is null and store_id is null) commission_rate
+    from subscription_plans p where p.active and p.code='lifetime'`));
 
   app.post('/api/merchant/subscribe', async req => {
     const u = await g.user(req);
