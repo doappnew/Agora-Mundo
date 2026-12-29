@@ -17,10 +17,10 @@ export function Become() {
   });
   return (
     <div className="mx-auto max-w-lg space-y-4">
-      <div className="rounded-3xl bg-gradient-to-br from-ink via-leaf to-ink p-6 text-center text-cream">
+      <div className="rounded-3xl shine-blue p-6 text-center text-white shadow-xl shadow-leaf/20">
         <Market className="mx-auto w-56" />
         <h1 className="mt-2 text-3xl">{t('Devenir marchand')}</h1>
-        <p className="text-sm text-cream/80">{t('Payez une seule fois. Vendez pour toujours.')}</p>
+        <p className="text-sm text-white/90">{t('Payez une seule fois. Vendez pour toujours.')}</p>
       </div>
       {me?.subscription ? <div className="card space-y-3 text-center"><p className="font-bold">{t('Vous êtes déjà marchand.')}</p><Link className="btn" to="/merchant">{t('Ma boutique')}</Link></div>
         : <State data={data} error={error}>{() => !data!.length ? <Empty>{t('L’inscription marchand est momentanément fermée.')}</Empty> : <div className="card space-y-4 ring-2 !ring-coral">

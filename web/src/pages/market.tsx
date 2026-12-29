@@ -27,22 +27,22 @@ const Section = ({ title, items, more }: { title: string; items: Card[]; more?: 
   <Grid items={items} /></section> : null;
 
 const SLIDES = [
-  { title: 'Le grand marché du monde, payé en Pi.', text: 'Des boutiques indépendantes réunies au même endroit.', cta: 'Explorer les rayons', to: '/markets', bg: 'from-ink via-leaf to-ink' },
-  { title: 'Ouvrez votre boutique, à vie.', text: 'Un seul paiement, pas d’abonnement. Une commission seulement quand vous vendez.', cta: 'Devenir marchand', to: '/become-merchant', bg: 'from-[#8f2d1c] via-coral to-[#8f2d1c]' },
-  { title: 'Achetez en confiance.', text: 'Le vendeur est réglé après votre confirmation de réception.', cta: 'Voir les boutiques', to: '/stores', bg: 'from-[#1d2b53] via-[#3b4c8c] to-[#1d2b53]' },
+  { title: 'Le grand marché du monde, payé en Pi.', text: 'Des boutiques indépendantes réunies au même endroit.', cta: 'Explorer les rayons', to: '/markets', bg: 'shine-blue text-white' },
+  { title: 'Ouvrez votre boutique, à vie.', text: 'Un seul paiement, pas d’abonnement. Une commission seulement quand vous vendez.', cta: 'Devenir marchand', to: '/become-merchant', bg: 'shine-gold text-ink' },
+  { title: 'Achetez en confiance.', text: 'Le vendeur est réglé après votre confirmation de réception.', cta: 'Voir les boutiques', to: '/stores', bg: 'shine-blue text-white' },
 ];
 function Hero() {
   const [i, setI] = useState(0);
   useEffect(() => { const timer = setInterval(() => setI(x => (x + 1) % SLIDES.length), 6000); return () => clearInterval(timer); }, []);
   const s = SLIDES[i];
   return (
-    <section className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${s.bg} px-5 py-6 text-cream md:px-10 md:py-10`}>
-      <Market className="pointer-events-none absolute -bottom-2 -right-6 w-44 opacity-40 md:right-6 md:w-96 md:opacity-100" />
+    <section className={`relative overflow-hidden rounded-3xl ${s.bg} px-5 py-6 shadow-xl shadow-leaf/20 md:px-10 md:py-10`}>
+      <Market className="drop-shadow-lg pointer-events-none absolute -bottom-2 -right-6 w-44 opacity-40 md:right-6 md:w-96 md:opacity-100" />
       <div className="relative max-w-md space-y-3">
         <h1 className="text-3xl leading-tight md:text-5xl">{t(s.title)}</h1>
-        <p className="text-sm text-cream/85">{t(s.text)}</p>
-        <Link to={s.to} className="btn bg-cream !text-ink hover:bg-white">{t(s.cta)} →</Link>
-        <div className="flex gap-2 pt-1">{SLIDES.map((x, n) => <button key={x.title} aria-label={`${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? 'w-7 bg-cream' : 'w-2 bg-cream/40'}`} />)}</div>
+        <p className="text-sm opacity-90">{t(s.text)}</p>
+        <Link to={s.to} className={i === 1 ? 'btn' : 'btn-hot'}>{t(s.cta)} →</Link>
+        <div className="flex gap-2 pt-1">{SLIDES.map((x, n) => <button key={x.title} aria-label={`${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? 'w-7 bg-current' : 'w-2 bg-current opacity-40'}`} />)}</div>
       </div>
     </section>
   );
@@ -72,7 +72,7 @@ export function Home() {
         <Section title="Les mieux notés" items={data.rated} more="/search?sort=rating" />
         <Section title="Produits populaires" items={data.popular} />
         {!!data.featured.length && <section className="space-y-3"><h2 className="text-2xl">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
-        {!data.recent.length && <section className="space-y-3 rounded-3xl bg-ink p-6 text-center text-cream">
+        {!data.recent.length && <section className="space-y-3 rounded-3xl shine-blue p-6 text-center text-white">
           <h2 className="text-2xl">{t('Les premières boutiques arrivent')}</h2>
           <p className="text-sm text-cream/75">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
           <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></section>}
@@ -189,7 +189,7 @@ export function Store() {
     <State data={s} error={error}>{() => (
       <div className="space-y-5">
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-sand">
-          <div className="h-36 bg-gradient-to-r from-ink to-leaf md:h-56">{s.banner_url && <img src={s.banner_url} alt="" className="size-full object-cover" />}</div>
+          <div className="h-36 shine-blue md:h-56">{s.banner_url && <img src={s.banner_url} alt="" className="size-full object-cover" />}</div>
           <div className="flex flex-wrap items-center gap-4 p-5">
             {s.logo_url && <img src={s.logo_url} alt="" className="-mt-14 size-24 rounded-3xl bg-white object-cover ring-4 ring-white" />}
             <div><h1 className="text-3xl">{s.name}</h1><p className="text-sm text-ink/60">{s.city}, {s.country}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>

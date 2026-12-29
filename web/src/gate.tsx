@@ -14,29 +14,29 @@ export function Gate({ children }: { children: ReactNode }) {
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   if (me) return <>{children}</>;
-  if (!ready) return <div className="grid min-h-screen place-items-center bg-ink"><Logo className="size-20 animate-pulse" /></div>;
+  if (!ready) return <div className="grid min-h-screen place-items-center shine-light"><Logo className="size-20 animate-pulse" /></div>;
   const accept = () => { try { localStorage.setItem(KEY, String(PRIVACY_VERSION)); } catch { /* accepté pour cette visite */ } setStep('connect'); };
   const [title, body] = LEGAL.privacy;
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-ink via-leaf to-ink text-cream">
+    <div className="flex min-h-screen flex-col shine-light text-ink">
       <header className="mx-auto flex w-full max-w-lg items-center gap-3 px-5 pt-5">
         <Logo /><span className="font-display text-xl font-bold">Agora Mundo</span>
-        <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="ml-auto rounded-full px-3 py-1 text-xs font-bold ring-1 ring-cream/30">{lang === 'fr' ? 'EN' : 'FR'}</button>
+        <button onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="ml-auto rounded-full px-3 py-1 text-xs font-bold ring-1 ring-sand">{lang === 'fr' ? 'EN' : 'FR'}</button>
       </header>
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-5 px-5 py-6">
         {step === 'welcome' && <>
-          <Market className="mx-auto w-full max-w-sm" />
-          <h1 className="text-center text-4xl leading-tight">{t('Bienvenue au grand marché du monde')}</h1>
-          <p className="text-center text-cream/80">{t('Des boutiques indépendantes, des produits de partout, payés en Pi.')}</p>
+          <img src="/logo-full.webp" alt="Agora Mundo — The world is your market" className="mx-auto w-full max-w-[19rem] mix-blend-multiply" />
+          <h1 className="text-center text-3xl leading-tight">{t('Bienvenue au grand marché du monde')}</h1>
+          <p className="text-center text-ink/70">{t('Des boutiques indépendantes, des produits de partout, payés en Pi.')}</p>
           <ul className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             {[['🔒', 'Paiement vérifié'], ['📦', 'Réception confirmée'], ['🏪', 'Vendez à vie']].map(([i, l]) =>
-              <li key={l} className="rounded-2xl bg-cream/10 px-2 py-3"><span className="block text-2xl">{i}</span>{t(l)}</li>)}
+              <li key={l} className="rounded-2xl bg-white px-2 py-3 shadow-md shadow-leaf/10 ring-1 ring-sand"><span className="block text-2xl">{i}</span>{t(l)}</li>)}
           </ul>
           <button className="btn-hot !py-3.5 !text-base" onClick={() => setStep('privacy')}>{t('Commencer')} →</button>
         </>}
         {step === 'privacy' && <>
           <h1 className="text-3xl">{t(title)}</h1>
-          <div className="max-h-[50vh] space-y-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm leading-relaxed text-ink" tabIndex={0}>
+          <div className="max-h-[50vh] space-y-3 overflow-y-auto rounded-2xl bg-white p-4 text-sm leading-relaxed text-ink shadow-lg shadow-leaf/10 ring-1 ring-sand" tabIndex={0}>
             <p className="chip">{t('Projet à faire relire par un juriste')}</p>
             {body.map(p => <p key={p}>{t(p)}</p>)}
           </div>
@@ -44,11 +44,11 @@ export function Gate({ children }: { children: ReactNode }) {
           <button className="btn-hot !py-3.5" disabled={!accepted} onClick={accept}>{t('Valider et continuer')}</button>
         </>}
         {step === 'connect' && <>
-          <Market className="mx-auto w-full max-w-xs" />
+          <img src="/logo-full.webp" alt="Agora Mundo" className="mx-auto w-full max-w-[15rem] mix-blend-multiply" />
           <h1 className="text-center text-3xl">{t('Connectez-vous avec Pi')}</h1>
-          <p className="text-center text-sm text-cream/80">{t('Gratuit pour les clients. Aucun mot de passe à créer.')}</p>
+          <p className="text-center text-sm text-ink/70">{t('Gratuit pour les clients. Aucun mot de passe à créer.')}</p>
           <button className="btn-hot !py-3.5 !text-base" disabled={busy} onClick={async () => { setBusy(true); await login(); setBusy(false); }}>{busy ? t('Connexion…') : t('Se connecter')}</button>
-          <p className="text-center text-xs text-cream/60">{t('La connexion fonctionne uniquement dans Pi Browser.')}</p>
+          <p className="text-center text-xs text-ink/60">{t('La connexion fonctionne uniquement dans Pi Browser.')}</p>
           <button className="text-center text-xs underline" onClick={() => { setAccepted(false); setStep('privacy'); }}>{t('Relire la politique de confidentialité')}</button>
         </>}
       </main>

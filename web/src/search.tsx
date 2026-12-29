@@ -9,7 +9,7 @@ export function Search() {
   const { data } = useApi<any[]>(q.trim().length > 1 ? `/suggest?q=${encodeURIComponent(q.trim())}` : null);
   return (
     <form className="relative" onSubmit={e => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q)}`); setQ(''); }}>
-      <div className="flex gap-2 rounded-full bg-white p-1 ring-2 ring-coral">
+      <div className="flex gap-2 rounded-full bg-white p-1 ring-2 ring-gold">
         <input className="min-w-0 flex-1 bg-transparent px-4 text-sm text-ink outline-none" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Produit, boutique, marque…')} aria-label={t('Rechercher')} />
         <button className="btn-hot !py-2">{t('Rechercher')}</button>
       </div>
