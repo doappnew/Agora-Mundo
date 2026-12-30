@@ -66,6 +66,9 @@ export function Home() {
           <span className="block size-[108px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
           <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong></Link>)}</div>
       </section>}
+      {/* Bouton flottant vers l'assistance. */}
+      <Link to="/assistance" className="fixed right-0 top-[196px] z-30 flex items-center gap-2 rounded-l-full bg-promo py-1 pl-1 pr-3 text-[13px] font-bold text-white shadow-lg">
+        <span className="grid size-8 place-items-center rounded-full bg-white text-promo"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM18 19c0 1.500-2 2.500-5 2.500" /></svg></span>{t('Aide')}</Link>
       <State data={all.data} error={all.error}>{() => {
         const rest: Card[] = all.data.items.filter((p: Card) => !mine.some(m => m.id === p.id));
         return (rest.length > 0 || !mine.length) && <section className="mx-2 rounded-xl bg-white px-2 py-2 shadow-sm shadow-[#ffe1ec]/50">
@@ -256,6 +259,7 @@ export function Store() {
 export function Messages() {
   const { me } = useSession();
   return <Guard><div className="space-y-3"><h1 className="text-2xl">{t('Messages')}</h1>
+    <Link to="/assistance" className="card flex items-center gap-3"><img src="/icon-192.png" alt="" className="size-12 rounded-full object-cover" /><span className="min-w-0 flex-1"><strong className="block">{t('Assistance Agora Mundo')}</strong><span className="block truncate text-sm text-ink/60">{t('Plaintes, avis et préoccupations')}</span></span></Link>
     {me?.store && <><h2 className="text-base">{t('Mes clients')}</h2><Conversations path="/merchant/messages" to={m => `/chat/client/${m.customer_id}`} empty={t('Aucun message pour le moment.')} /><h2 className="pt-2 text-base">{t('Mes achats')}</h2></>}
     <Conversations path="/messages" to={m => `/chat/${m.slug}`} empty={t('Aucun message. Écrivez à un vendeur depuis sa boutique.')} />
   </div></Guard>;

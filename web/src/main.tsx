@@ -12,7 +12,7 @@ import { lang, setLang, t } from './i18n.ts';
 import { Browse, Home, Markets, Product, Stores, Store, Messages, World } from './pages/market.tsx';
 import { Account, Cart, Favorites, Legal, Orders } from './pages/customer.tsx';
 import { Become, Merchant } from './pages/merchant.tsx';
-import { Chat, MerchantChat } from './pages/chat.tsx';
+import { Assistance, AssistanceCase, Chat, MerchantChat } from './pages/chat.tsx';
 import { Admin } from './pages/admin.tsx';
 
 /** Petit arc doré centré entre les deux mots du nom, choisi par le fondateur. */
@@ -114,6 +114,8 @@ function Layout() {
           <Route path="/world" element={<World />} />
           <Route path="/store/:slug" element={<Store />} />
           <Route path="/chat/:slug" element={<Chat />} />
+          <Route path="/assistance" element={<Assistance />} />
+          <Route path="/assistance/:id" element={<AssistanceCase />} />
           <Route path="/chat/client/:id" element={<MerchantChat />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/cart" element={<Cart />} />

@@ -24,7 +24,7 @@ function useThread(path: string) {
 }
 
 /** Écran de discussion plein écran, pour le client comme pour le vendeur. */
-function Screen({ path, mine, title, initial = '' }: { path: string; mine: 'store' | 'client'; title?: string; initial?: string }) {
+function Screen({ path, mine, title, initial = '', intro, topics }: { path: string; mine: 'store' | 'client'; title?: string; initial?: string; intro?: string; topics?: string[] }) {
   const { data, error, load } = useThread(path);
   const { toast } = useSession();
   const nav = useNavigate();
@@ -48,6 +48,8 @@ function Screen({ path, mine, title, initial = '' }: { path: string; mine: 'stor
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl space-y-3 px-3 py-3">
           <p className="mx-auto w-fit max-w-full rounded-lg bg-white px-3 py-1.5 text-center text-[11px] text-ink/60">{t('Ne payez jamais en dehors de l’application.')}</p>
+          {intro && <div className="w-fit max-w-[80%] rounded-lg bg-white px-3.5 py-2.5 text-sm">{intro}</div>}
+          {topics && <div className="flex flex-wrap gap-2">{topics.map(x => <button key={x} type="button" className="rounded-full border border-promo bg-white px-3 py-1.5 text-[13px] font-bold text-promo" onClick={() => { setBody(`${x} : `); document.querySelector('textarea')?.focus(); }}>{x}</button>)}</div>}
           {error && !data && <p className="text-center text-sm text-promo">{error}</p>}
           {data?.messages.map(m => {
             const own = m.from_store === (mine === 'store');
@@ -87,5 +89,14 @@ function ClientConversation() {
   const { id } = useParams();
   return <Screen path={`/merchant/messages/${id}`} mine="store" />;
 }
+function Support() {
+  return <Screen path="/support" mine="client" title={t('Assistance Agora Mundo')} intro={t('Bonjour ! Écrivez ici votre plainte, votre avis ou votre préoccupation. Une personne de l’équipe Agora Mundo vous répondra dans cette discussion.')} topics={[t('Plainte'), t('Avis'), t('Préoccupation')]} />;
+}
+function SupportCase() {
+  const { id } = useParams();
+  return <Screen path={`/admin/support/${id}`} mine="store" />;
+}
+export const Assistance = () => <Guard><Support /></Guard>;
+export const AssistanceCase = () => <Guard><SupportCase /></Guard>;
 export const Chat = () => <Guard><Conversation /></Guard>;
 export const MerchantChat = () => <Guard><ClientConversation /></Guard>;

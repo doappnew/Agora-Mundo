@@ -208,6 +208,19 @@ describe('parcours complet', () => {
     expect((await call('kofi', 'GET', `/api/merchant/messages/${conv.customer_id}`)).status).toBeGreaterThanOrEqual(400);
   });
 
+  it('ouvre une assistance privée entre un utilisateur et l’équipe', async () => {
+    await ok('client', 'POST', '/api/support', { body: 'Plainte : colis abîmé' });
+    const [c] = await ok('admin', 'GET', '/api/admin/support');
+    expect(c.unread).toBe(1);
+    expect((await ok('admin', 'POST', '/api/ping')).unread).toBeGreaterThan(0);
+    await ok('admin', 'GET', `/api/admin/support/${c.customer_id}`);
+    await ok('admin', 'POST', `/api/admin/support/${c.customer_id}`, { body: 'Nous regardons.' });
+    expect((await ok('client', 'GET', '/api/support')).messages.map((m: any) => m.body)).toEqual(['Plainte : colis abîmé', 'Nous regardons.']);
+    expect((await ok('kofi', 'GET', '/api/support')).messages).toEqual([]);
+    expect((await call('kofi', 'GET', '/api/admin/support')).status).toBe(403);
+    expect((await call('kofi', 'GET', `/api/admin/support/${c.customer_id}`)).status).toBe(403);
+  });
+
   it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {
     await db.q(`update subscriptions set starts_at=now()-interval '2 month', ends_at=now()-interval '1 day' where user_id=(select id from users where username='awa')`);
     expect((await ok(null, 'GET', '/api/products?store=chez-awa')).items).toEqual([]);

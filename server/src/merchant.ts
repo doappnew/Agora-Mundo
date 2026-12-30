@@ -60,7 +60,7 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
     const u = await g.user(req);
     const buyer = (await db.q(`select 1 from orders where buyer_id=$1 and status='paid' limit 1`, [u.id])).length > 0;
     // Un visiteur qui discute avec un vendeur peut joindre quelques photos.
-    const [{ chat, sent }] = await db.q(`select exists(select 1 from messages where customer_id=$1) chat,(select count(*)::int from media where owner_id=$1) sent`, [u.id]);
+    const [{ chat, sent }] = await db.q(`select exists(select 1 from messages where customer_id=$1 union all select 1 from support_messages where user_id=$1) chat,(select count(*)::int from media where owner_id=$1) sent`, [u.id]);
     if (!buyer && !(chat && sent < 40)) await requireSubscription(db.q, u.id);
     const { data } = parse(z.object({ data: z.string().max(900_000) }), req.body);
     const bytes = Buffer.from(data, 'base64');

@@ -1,3 +1,4 @@
+import { Conversations } from '../inbox.tsx';
 import { Dispute } from '../dispute.tsx';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
@@ -110,8 +111,12 @@ const Users = () => <List search path="/admin/users" row={(u, act) => <><Grow>@{
 const Payments = () => <List path="/admin/payments" row={p => <><Grow>@{p.username} · {p.purpose} · {date(p.created_at)}<p className="break-all text-xs text-ink/50">{p.txid}</p></Grow><strong>{pi(p.amount)}</strong><span className="chip">{status(p.status)}</span></>} />;
 const Audit = () => <List path="/admin/audit" row={a => <Grow>{new Date(a.at).toLocaleString()} · @{a.actor ?? 'système'} · <strong>{a.action}</strong> · {a.target}</Grow>} />;
 
+function SupportInbox() {
+  return <Conversations path="/admin/support" to={m => `/assistance/${m.customer_id}`} empty={t('Aucun message pour le moment.')} />;
+}
+
 export function Admin() {
-  const tabs: [string, string, () => ReactNode][] = [['', 'Vue générale', Dashboard], ['stores', 'Boutiques', Stores], ['products', 'Produits', Products], ['categories', 'Catégories', Categories], ['plans', 'Inscription', Plans], ['commissions', 'Commissions', Commissions], ['payouts', 'Reversements', Payouts], ['reports', 'Litiges', Reports], ['users', 'Utilisateurs', Users], ['payments', 'Paiements', Payments], ['audit', 'Journal', Audit]];
+  const tabs: [string, string, () => ReactNode][] = [['', 'Vue générale', Dashboard], ['stores', 'Boutiques', Stores], ['products', 'Produits', Products], ['categories', 'Catégories', Categories], ['plans', 'Inscription', Plans], ['commissions', 'Commissions', Commissions], ['payouts', 'Reversements', Payouts], ['reports', 'Litiges', Reports], ['users', 'Utilisateurs', Users], ['support', 'Assistance', SupportInbox], ['payments', 'Paiements', Payments], ['audit', 'Journal', Audit]];
   const Inner = () => {
     const { me } = useSession();
     if (!me!.roles.some(r => r !== 'merchant')) return <p className="card">{t('Accès réservé à l’administration.')}</p>;
