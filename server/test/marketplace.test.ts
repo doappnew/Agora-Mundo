@@ -72,6 +72,15 @@ describe('parcours complet', () => {
   it('exige l’acceptation de la politique de confidentialité', async () => {
     expect((await call(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-zoe' })).status).toBe(400);
   });
+  it('permet de relancer un inscrit qui n’a pas envoyé sa boutique, une fois par jour', async () => {
+    tokens.lea = (await ok(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-lea', privacyVersion: 1 })).token;
+    await payWithPi('lea', await ok('lea', 'POST', '/api/merchant/subscribe', { acceptTerms: true }));
+    const [waiting] = await ok('admin', 'GET', '/api/admin/stores-incomplete');
+    expect(waiting.username).toBe('lea');
+    expect((await call('client', 'POST', `/api/admin/stores-incomplete/${waiting.id}/remind`)).status).toBe(403);
+    await ok('admin', 'POST', `/api/admin/stores-incomplete/${waiting.id}/remind`);
+    expect((await call('admin', 'POST', `/api/admin/stores-incomplete/${waiting.id}/remind`)).status).toBe(409);
+  });
   it('publie un produit que le client découvre, sans accents', async () => {
     product = await publish('awa');
     const found = await ok(null, 'GET', '/api/products?q=telephone+etoile');
