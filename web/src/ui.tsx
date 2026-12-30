@@ -6,7 +6,7 @@ import { pi, t } from './i18n.ts';
 export const State = ({ data, error, children }: { data: unknown; error?: string; children: () => ReactNode }) =>
   error ? <p className="card text-coral">{error}</p> : data === undefined ? <div className="h-40 animate-pulse rounded-2xl bg-sand/60" /> : <>{children()}</>;
 export const Empty = ({ children }: { children: ReactNode }) => <p className="card py-10 text-center text-sm text-ink/60">{children}</p>;
-export const Verified = ({ v }: { v: string }) => v === 'verified' ? <span className="chip bg-leaf text-white">✓ {t('Vérifiée')}</span> : <span className="chip">{t('Non vérifiée')}</span>;
+export const Verified = ({ v }: { v: string }) => v === 'verified' ? <span className="chip bg-promo text-white">✓ {t('Vérifiée')}</span> : <span className="chip">{t('Non vérifiée')}</span>;
 
 export function Guard({ children }: { children: ReactNode }) {
   const { me, login } = useSession();
@@ -36,7 +36,7 @@ export interface Card { sales: number; country: string; city: string; since: num
 
 /** Carte produit à la manière des grandes places de marché : photo, titre, prix, puis les détails réels. */
 /** Par défaut, on entre dans la galerie du vendeur ; depuis la galerie, on ouvre la fiche. */
-export function ProductCard({ p, to = `/product/${p.id}` }: { p: Card; to?: string }) {
+export function ProductCard({ p, to = `/store/${p.store_slug}?produit=${p.id}` }: { p: Card; to?: string }) {
   const price = Number(p.promo_price ?? p.price);
   const off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
   return (
@@ -45,9 +45,9 @@ export function ProductCard({ p, to = `/product/${p.id}` }: { p: Card; to?: stri
         <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
         <span className="block px-0.5 pb-1 pt-1 leading-[1.25]">
           <span className="line-clamp-2 text-[12px]">{p.title}</span>
-          <span className="flex flex-wrap items-baseline gap-x-1"><strong className="text-[13.5px]">{pi(price)}</strong>{p.promo_price && <s className="text-[10px] text-ink/40">{pi(p.price)}</s>}{off > 0 && <span className="text-[10px] font-bold text-coral">{t('Promo')} −{off} %</span>}</span>
+          <span className="flex flex-wrap items-baseline gap-x-1"><strong className="text-[13.5px]">{pi(price)}</strong>{p.promo_price && <s className="text-[10px] text-ink/40">{pi(p.price)}</s>}{off > 0 && <span className="text-[10px] font-bold text-promo">{t('Promo')} −{off} %</span>}</span>
           <span className="block text-[10px] text-ink/60">{p.rating_count > 0 && `★ ${Number(p.rating).toFixed(1)} (${p.rating_count}) · `}{p.stock < 1 ? t('Épuisé') : t('Min. : 1 pièce')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</span>
-          <span className="block truncate text-[10px] text-ink/50">{p.verification === 'verified' && <strong className="text-leaf">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
+          <span className="block truncate text-[10px] text-ink/50">{p.verification === 'verified' && <strong className="text-promo">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
         </span>
       </Link>
     </article>

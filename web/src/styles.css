@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @theme {
-  --color-ink: #1f1f1f; --color-leaf: #ff007f; --color-coral: #ff007f; --color-gold: #ff007f; --color-cream: #fffbfc; --color-sand: #f2ecef;
+  --color-ink: #1f1f1f; --color-promo: #f5003d; --color-leaf: #ff007f; --color-coral: #ff007f; --color-gold: #ff007f; --color-cream: #fffbfc; --color-sand: #f2ecef;
   --font-sans: "Roboto Variable", system-ui, sans-serif; --font-display: "Roboto Variable", system-ui, sans-serif;
 }
 @layer base { body { @apply text-ink font-sans antialiased; background: radial-gradient(70% 40% at 100% 8%, #f1f9ff 0%, transparent 70%), radial-gradient(65% 35% at 0% 62%, #f2faff 0%, transparent 70%), radial-gradient(45% 25% at 55% 35%, #ffffff 0%, transparent 70%), radial-gradient(90% 55% at 0% 0%, #fff4f8 0%, transparent 75%), radial-gradient(90% 55% at 100% 100%, #fff4f8 0%, transparent 75%), #fffbfd; background-attachment: fixed; } h1,h2,h3 { @apply font-display font-bold; } }

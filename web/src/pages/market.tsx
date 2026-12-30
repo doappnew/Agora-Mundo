@@ -25,10 +25,10 @@ const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
 );
 /** Petits pictogrammes colorés des raccourcis. */
 const ICON: Record<string, ReactNode> = {
-  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#d6006b" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffcce5" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff4da6" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#ff007f" /></>,
-  quote: <><circle cx="11" cy="13" r="9" fill="#ff007f" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#d6006b" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
-  sell: <><path d="M4 10v11h16V10" fill="#ff4da6" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#d6006b" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
-  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#ff007f" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffcce5" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
+  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#b8002e" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffc9d2" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff4d6d" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#f5003d" /></>,
+  quote: <><circle cx="11" cy="13" r="9" fill="#f5003d" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#b8002e" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
+  sell: <><path d="M4 10v11h16V10" fill="#ff4d6d" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#b8002e" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
+  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#f5003d" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffc9d2" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
@@ -46,7 +46,7 @@ export function Home() {
       </nav>
       {mine.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-2 shadow-sm shadow-[#ffe1ec]/50">
         <h2 className="mb-1.5 text-[14px] leading-tight">{t('Vos favoris')}</h2>
-        <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{mine.map(p => <Link key={p.id} to={`/product/${p.id}`} className="w-[108px] shrink-0">
+        <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{mine.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[108px] shrink-0">
           <span className="block size-[108px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
           <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong></Link>)}</div>
       </section>}
@@ -189,7 +189,7 @@ export function Product() {
                 return own ? <button className={cls} onClick={mine}>{chat}</button> : <Link to={`/chat/${p.store_slug}?p=${encodeURIComponent(p.title)}`} className={cls}>{chat}</Link>;
               })()}
               <button className="h-12 flex-1 rounded-full border border-ink bg-white px-2 text-[14px] font-bold leading-tight disabled:opacity-40" disabled={!own && (busy || soldOut)} onClick={own ? mine : add}>{t('Ajouter au panier')}</button>
-              <button className="h-12 flex-1 rounded-full bg-[#e6006f] px-2 text-[14px] font-bold leading-tight text-white disabled:opacity-40" disabled={!own && (busy || soldOut)} onClick={own ? mine : async () => { if (await add()) nav('/cart'); }}>{t('Passer la commande')}</button>
+              <button className="h-12 flex-1 rounded-full bg-promo px-2 text-[14px] font-bold leading-tight text-white disabled:opacity-40" disabled={!own && (busy || soldOut)} onClick={own ? mine : async () => { if (await add()) nav('/cart'); }}>{t('Passer la commande')}</button>
             </div>
           </div>
         </div>

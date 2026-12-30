@@ -123,7 +123,7 @@ function Layout() {
         <Link to="/legal/privacy">{t('Confidentialité')}</Link><Link to="/legal/merchants">{t('Conditions marchands')}</Link><Link to="/legal/refunds">{t('Livraison et remboursement')}</Link>
       </footer>
       {!bare && <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? 'font-bold text-leaf' : 'text-ink'}`}>
+        {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? 'font-bold text-promo' : 'text-ink'}`}>
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>{t(label)}</NavLink>)}
       </nav>}
     </div>
