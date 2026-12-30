@@ -46,7 +46,7 @@ export function Home() {
       </nav>
       {mine.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-2 shadow-sm shadow-[#ffe1ec]/50">
         <h2 className="mb-1.5 text-[14px] leading-tight">{t('Vos favoris')}</h2>
-        <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{mine.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[108px] shrink-0">
+        <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{mine.map(p => <Link key={p.id} to={`/product/${p.id}`} className="w-[108px] shrink-0">
           <span className="block size-[108px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
           <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong></Link>)}</div>
       </section>}
@@ -124,33 +124,41 @@ export function Product() {
     try { if (navigator.share) return await navigator.share({ title: p.title, url: location.href }); await navigator.clipboard.writeText(location.href); toast(t('Lien copié')); }
     catch (e: any) { if (e.name !== 'AbortError') prompt(t('Copiez ce lien'), location.href); }
   };
+  const more = useApi<any>(p ? `/products?store=${p.store_slug}` : null).data;
   useEffect(() => { if (p?.id) remember(Number(p.id)); }, [p?.id]);
+  useEffect(() => { setPhoto(0); setVariant(undefined); window.scrollTo(0, 0); }, [id]);
   return (
     <State data={p} error={error}>{() => {
       const v = p.variants.find((x: any) => x.id === variant) ?? p.variants.find((x: any) => x.stock > 0) ?? p.variants[0];
       const own = !!me?.store && me.store.slug === p.store_slug, soldOut = !v || v.stock < 1;
       const add = () => signed(() => api('/cart', 'PUT', { variantId: v.id, quantity: 1 }), t('Ajouté au panier'));
+      // Le propriétaire voit la même barre que ses clients, mais ne peut pas s'acheter à lui-même.
+      const mine = () => toast(t('Ceci est votre produit : ces boutons servent à vos clients.'));
+      const price = Number(p.promo_price ?? p.price), off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
+      const others: Card[] = (more?.items ?? []).filter((x: Card) => x.id !== p.id).slice(0, 8);
       return (
-        <div className="mx-auto max-w-2xl space-y-4 pb-24">
-          <div className="relative -mx-4 -mt-5 bg-cream">
-            <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" onScroll={e => setPhoto(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-              {p.images.map((src: string) => <img key={src} src={src} alt={p.title} className="aspect-square w-full shrink-0 snap-center object-contain" />)}
-              {!p.images.length && <div className="aspect-square w-full" />}
+        <div className="mx-auto max-w-2xl space-y-3 pb-24">
+          <div className="relative -mx-3 -mt-3 bg-white">
+            <div key={p.id} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" onScroll={e => setPhoto(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+              {p.images.map((src: string) => <img key={src} src={src} alt={p.title} className="aspect-square w-full shrink-0 snap-center object-cover" />)}
+              {!p.images.length && <div className="aspect-square w-full bg-cream" />}
             </div>
-            {p.images.length > 1 && <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-0.5 text-xs font-bold text-white">{photo + 1} / {p.images.length}</span>}
+            <button className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white text-xl shadow-md" onClick={share} aria-label={t('Partager')}>↗</button>
+            {p.images.length > 0 && <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-ink/50 bg-white px-4 py-1 text-xs font-medium">{t('Photos')} {photo + 1}/{p.images.length}</span>}
           </div>
-          <div className="rounded-xl bg-cream p-4">
-            <p className="flex items-baseline gap-3"><strong className="text-3xl">{pi(p.promo_price ?? p.price)}</strong>{p.promo_price && <s className="text-ink/40">{pi(p.price)}</s>}</p>
-            <p className="text-sm text-ink/60">{soldOut ? t('Épuisé') : `${t('Min. : 1 pièce')} · ${v.stock} ${t('disponible(s)')}`}</p>
+          {off > 0 && <div className="!mt-0 -mx-3 flex items-stretch bg-gradient-to-r from-[#fff0f2] to-[#ffc9d2]">
+            <strong className="rounded-r-xl bg-gradient-to-br from-[#ff4d6d] to-[#f5003d] px-5 py-3 text-2xl italic tracking-tight text-white">PROMO</strong>
+            <span className="flex flex-1 items-center px-4 text-sm font-bold text-[#5c0a2e]">−{off} % {t('sur ce produit')}</span>
+          </div>}
+          {!soldOut && <span className="inline-block rounded bg-[#e8eefc] px-3 py-1 text-[13px] font-bold text-[#0b2a6f]">{t('En stock')}</span>}
+          <div className="rounded-xl bg-[#f7f7f8] p-4">
+            {off > 0 && <span className="mb-1 inline-block rounded bg-[#f5103c] px-2 py-0.5 text-xs font-medium text-white">−{off} %</span>}
+            <p className="flex items-baseline gap-2"><strong className="text-[28px] leading-tight">{pi(price)}</strong>{p.promo_price && <s className="text-sm text-ink/40">{pi(p.price)}</s>}</p>
+            <p className="text-sm">{soldOut ? t('Épuisé') : `${t('Min. : 1 pièce')} · ${v.stock} ${t('disponible(s)')}`}</p>
           </div>
-          <div className="flex items-start gap-3">
-            <h1 className="flex-1 text-xl leading-snug">{p.title}</h1>
-            <button className="shrink-0 border-l border-sand pl-3 text-center text-[11px] font-bold" onClick={share}><span className="block text-2xl leading-none">↗</span>{t('Partager')}</button>
-          </div>
+          <h1 className="text-lg leading-snug">{p.title}</h1>
           <p className="text-sm text-ink/60">{p.rating_count > 0 ? `★ ${Number(p.rating).toFixed(1)} (${p.rating_count})` : t('Aucun avis pour le moment.')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</p>
           {p.variants.some((x: any) => x.label) && <div className="flex flex-wrap gap-2">{p.variants.filter((x: any) => x.label).map((x: any) => <button key={x.id} onClick={() => setVariant(x.id)} className={x.id === v.id ? 'btn !py-1.5' : 'btn-soft !py-1.5'}>{x.label}</button>)}</div>}
-          {!own && <button className="btn-soft w-full" disabled={busy || soldOut} onClick={add}>🛒 {t('Ajouter au panier')}</button>}
-          {own && <p className="card text-sm">{t('Ceci est votre produit.')}</p>}
           <Link to={`/store/${p.store_slug}`} className="card flex items-center gap-3">
             {p.logo_url ? <img src={p.logo_url} alt="" className="size-12 rounded-xl object-cover" /> : <span className="grid size-12 place-items-center rounded-xl bg-ink font-bold text-cream">{p.store_name[0]}</span>}
             <span className="min-w-0 flex-1"><strong className="block truncate">{p.store_name}</strong><span className="block text-xs text-ink/60">{p.city}, {p.country}</span><Verified v={p.verification} /></span><span>›</span>
@@ -171,11 +179,17 @@ export function Product() {
             </form>}
             <button className="text-xs text-ink/50 underline" onClick={() => { const reason = prompt(t('Pourquoi signaler ce produit ?')); if (reason) signed(() => api(`/products/${p.id}/report`, 'POST', { reason }), t('Signalement envoyé')); }}>{t('Signaler ce produit')}</button>
           </section>
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)]">
-            <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 py-2.5">
-              <Link to={`/store/${p.store_slug}`} className="w-20 shrink-0 text-center text-[11px] font-bold"><span className="block text-xl">🏪</span>{t('La boutique')}</Link>
-              {!own && <><Link to={`/chat/${p.store_slug}?p=${encodeURIComponent(p.title)}`} className="btn-soft flex-1 !px-2 !ring-ink">{t('Discuter en ligne')}</Link>
-                <button className="btn-hot flex-1 !px-2" disabled={busy || soldOut} onClick={async () => { if (await add()) nav('/cart'); }}>{t('Acheter')}</button></>}
+          {others.length > 0 && <section className="space-y-2"><h2 className="text-lg">{t('Autres produits de ce vendeur')}</h2>
+            <Grid items={others} /></section>}
+          <div className="fixed inset-x-0 bottom-0 z-40 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_14px_rgba(0,0,0,0.08)]">
+            <div className="mx-auto flex max-w-2xl items-center gap-2.5 px-3 py-2.5">
+              {(() => {
+                const chat = <><svg viewBox="0 0 24 24" className="mx-auto size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18v13h-8l-4 4v-4H3zM7.500 9h9M7.500 12.500h6" /></svg>{t('Discuter en ligne')}</>;
+                const cls = 'w-[76px] shrink-0 text-center text-[11px] leading-tight';
+                return own ? <button className={cls} onClick={mine}>{chat}</button> : <Link to={`/chat/${p.store_slug}?p=${encodeURIComponent(p.title)}`} className={cls}>{chat}</Link>;
+              })()}
+              <button className="h-12 flex-1 rounded-full border border-ink bg-white px-2 text-[14px] font-bold leading-tight disabled:opacity-40" disabled={!own && (busy || soldOut)} onClick={own ? mine : add}>{t('Ajouter au panier')}</button>
+              <button className="h-12 flex-1 rounded-full bg-[#e6006f] px-2 text-[14px] font-bold leading-tight text-white disabled:opacity-40" disabled={!own && (busy || soldOut)} onClick={own ? mine : async () => { if (await add()) nav('/cart'); }}>{t('Passer la commande')}</button>
             </div>
           </div>
         </div>

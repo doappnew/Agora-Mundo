@@ -36,7 +36,7 @@ export interface Card { sales: number; country: string; city: string; since: num
 
 /** Carte produit à la manière des grandes places de marché : photo, titre, prix, puis les détails réels. */
 /** Par défaut, on entre dans la galerie du vendeur ; depuis la galerie, on ouvre la fiche. */
-export function ProductCard({ p, to = `/store/${p.store_slug}?produit=${p.id}` }: { p: Card; to?: string }) {
+export function ProductCard({ p, to = `/product/${p.id}` }: { p: Card; to?: string }) {
   const price = Number(p.promo_price ?? p.price);
   const off = p.promo_price ? Math.round((1 - price / Number(p.price)) * 100) : 0;
   return (
