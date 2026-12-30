@@ -24,10 +24,10 @@ const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
 );
 /** Petits pictogrammes colorés des raccourcis. */
 const ICON: Record<string, ReactNode> = {
-  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#00796f" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#bfeeea" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#17b8c4" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#009aa8" /></>,
-  quote: <><circle cx="11" cy="13" r="9" fill="#009aa8" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#00796f" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
-  sell: <><path d="M4 10v11h16V10" fill="#17b8c4" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#00796f" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
-  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#009aa8" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#bfeeea" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
+  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#c40000" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffc9c9" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff3030" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#ff0000" /></>,
+  quote: <><circle cx="11" cy="13" r="9" fill="#ff0000" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#c40000" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
+  sell: <><path d="M4 10v11h16V10" fill="#ff3030" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#c40000" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
+  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#ff0000" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffc9c9" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
