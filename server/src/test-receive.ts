@@ -99,7 +99,11 @@ export async function sendTest(d: Deps, user: { id: number; pi_uid: string }, am
 
   let payment: PiPayment;
   try { payment = await d.pi.create({ amount, memo: `Test de reception ${d.appName}`, metadata: { type: 'test_receive', claimId: claim }, uid: user.pi_uid }); }
-  catch { await release(d, claim, null, 'create_failed'); return claim; }
+  catch (e: any) {
+    // Seul le code court renvoyé par Pi est conservé (ex. missing_scope), jamais le message.
+    const code = /^[a-z_]{1,40}$/.test(e?.code) ? `create_failed:${e.code}` : 'create_failed';
+    await release(d, claim, null, code); return claim;
+  }
   await d.db.q('update test_receive_claims set payment_id=$2, updated_at=now() where id=$1', [claim, payment.identifier]);
 
   const refuse = payment.network !== NETWORK ? 'wrong_network' : !payment.to_address ? 'no_destination'

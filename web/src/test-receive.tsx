@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, useApi, useSession } from './api.tsx';
 import { t } from './i18n.ts';
+import { piAuthenticate } from './pi.ts';
 
 const STATE: Record<string, string> = {
   reserve: 'Demande en cours…', envoi: 'Envoi en cours…', envoye: 'Envoyé, confirmation en cours.',
@@ -17,7 +18,11 @@ export function TestReceive() {
   const can = data.open && data.remaining > 0 && (!mine || mine.status === 'echoue');
   const ask = async () => {
     setBusy(true);
-    try { await api('/test-receive', 'POST'); } catch (e: any) { toast(t(e.message)); }
+    try {
+      // Pi refuse d'envoyer (missing_scope) sans l'autorisation « adresse du portefeuille » du destinataire.
+      await piAuthenticate((p: any) => { api('/payments/resolve', 'POST', { paymentId: p.identifier }).catch(() => {}); }, ['username', 'payments', 'wallet_address']);
+      await api('/test-receive', 'POST');
+    } catch (e: any) { toast(t(e.message)); }
     reload(); setBusy(false);
   };
   return (
