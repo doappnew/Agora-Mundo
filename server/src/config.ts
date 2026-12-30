@@ -11,6 +11,10 @@ const env = z.object({
   APP_WALLET_ADDRESS: z.string().default(''),
   PI_VALIDATION_KEY: z.string().default(''),
   APP_WALLET_SEED: z.string().default(''),
+  // Test de réception (Testnet seulement) : éteint par défaut.
+  TEST_RECEIVE_ENABLED: z.string().default(''),
+  TEST_RECEIVE_AMOUNT: z.string().default(''),
+  WALLET_PRIVATE_SEED: z.string().default(''),
   STRICT_HEADERS: z.string().default(''),
   APP_NAME: z.string().default('Agora Mundo'),
 });

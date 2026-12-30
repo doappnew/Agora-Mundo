@@ -3,7 +3,7 @@ import { HttpError } from './http.ts';
 
 export interface PiPayment {
   identifier: string; user_uid: string; amount: number; direction: string;
-  metadata: Record<string, unknown>; from_address: string; to_address: string;
+  metadata: Record<string, unknown>; from_address: string; to_address: string; network?: string;
   status: { developer_approved: boolean; transaction_verified: boolean; developer_completed: boolean; cancelled: boolean; user_cancelled: boolean };
   transaction: null | { txid: string; verified: boolean };
 }
@@ -16,7 +16,7 @@ export function piClient(config: Config) {
     if (!res.ok) {
       const code = ((await res.json().catch(() => ({}))) as any).error ?? '';
       console.warn(`API Pi ${method} ${path} ${res.status} ${code}`); // jamais de clé ni de jeton
-      throw new HttpError(res.status === 401 && auth.startsWith('Bearer') ? 401 : 502, `Pi a refusé la demande (${res.status})`);
+      throw Object.assign(new HttpError(res.status === 401 && auth.startsWith('Bearer') ? 401 : 502, `Pi a refusé la demande (${res.status})`), { code });
     }
     return res.json() as Promise<T>;
   }
