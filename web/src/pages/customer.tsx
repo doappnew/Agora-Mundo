@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { date, lang, pi, setLang, status, t } from '../i18n.ts';
-import { LEGAL } from '../legal.ts';
+import { LEGAL, TERMS } from '../legal.ts';
 import { Empty, Grid, Guard, State, useAction } from '../ui.tsx';
 import { COUNTRIES, findZone, normKey, zonesOf } from '../zones.ts';
 
@@ -134,6 +134,10 @@ function AccountView() {
 export const Account = () => <Guard><AccountView /></Guard>;
 
 export function Legal() {
-  const [title, body] = LEGAL[useParams().page ?? ''] ?? LEGAL.terms;
-  return <article className="card mx-auto max-w-2xl space-y-3"><h1 className="text-3xl">{t(title)}</h1><p className="chip">{t('Projet à faire relire par un juriste')}</p>{body.map(p => <p key={p} className="text-sm">{t(p)}</p>)}</article>;
+  const page = useParams().page ?? '';
+  const [title, body] = LEGAL[page] ?? LEGAL.terms!;
+  const sections: [string, string[]][] = title === LEGAL.terms![0] ? TERMS : [['', body]];
+  return <article className="card mx-auto max-w-2xl space-y-3"><h1 className="text-2xl">{t(title)}</h1><p className="chip">{t('Projet à faire relire par un juriste')}</p>
+    {sections.map(([heading, list]) => <section key={heading} className="space-y-2">{heading && <h2 className="pt-2 text-lg">{t(heading)}</h2>}{list.map(p => <p key={p} className="text-sm">{t(p)}</p>)}</section>)}
+    {page === 'terms' && <Link className="btn-soft w-full" to="/legal/privacy">{t('Confidentialité')}</Link>}</article>;
 }
