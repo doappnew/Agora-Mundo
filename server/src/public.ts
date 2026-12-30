@@ -38,12 +38,14 @@ export function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
       country: z.string().max(60).optional(), min: z.coerce.number().min(0).optional(), max: z.coerce.number().min(0).optional(),
       available: z.enum(['1']).optional(), sort: z.enum(['popular', 'price_asc', 'price_desc', 'new', 'rating']).default('new'),
       page: z.coerce.number().int().min(1).max(500).default(1),
+      ids: z.string().regex(/^\d{1,12}(,\d{1,12}){0,11}$/).optional(),
     }), req.query);
     const where: string[] = [], params: unknown[] = [];
     const add = (sql: (n: string) => string, v: unknown) => { params.push(v); where.push(sql(`$${params.length}`)); };
     for (const word of (f.q ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 6))
       add(n => `p.search like '%'||lower(unaccent(${n}))||'%'`, word.replace(/[\\%_]/g, '\\$&'));
     if (f.category) add(n => `p.category_id in (select c.id from categories c left join categories up on up.id=c.parent_id where c.slug=${n} or up.slug=${n})`, f.category);
+    if (f.ids) add(n => `p.id = any(${n}::bigint[])`, f.ids.split(',').map(Number));
     if (f.store) add(n => `s.slug=${n}`, f.store);
     if (f.country) add(n => `lower(s.country)=lower(${n})`, f.country);
     if (f.min !== undefined) add(n => `coalesce(p.promo_price,p.price)>=${n}`, f.min);

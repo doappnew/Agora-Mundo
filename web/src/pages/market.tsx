@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { favorites, remember } from '../favorites.ts';
+import { useState, type ReactNode, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, useApi, useSession } from '../api.tsx';
 import { date, lang, pi, t } from '../i18n.ts';
@@ -31,49 +32,34 @@ const ICON: Record<string, ReactNode> = {
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
-const Tile = ({ title, items, to, shine }: { title: string; items: Card[]; to: string; shine: string }) => (
-  <Link to={to} className={`${shine} block rounded-lg p-2.5`}>
-    <h2 className="mb-2 text-center text-[15px] leading-tight">{t(title)}</h2>
-    <span className="grid grid-cols-2 gap-1">{items.slice(0, 2).map(p => <span key={p.id} className="block min-w-0 overflow-hidden rounded bg-white text-ink">
-      <span className="block aspect-square bg-cream">{p.image && <img src={p.image} alt="" loading="lazy" className="size-full object-cover" />}</span>
-      <strong className="block truncate px-1 py-0.5 text-[11px]">{pi(p.promo_price ?? p.price)}</strong></span>)}</span>
-  </Link>
-);
-
 export function Home() {
-  const { data, error } = useApi<any>('/home');
-  const all = useApi<any>('/products?sort=new').data;
+  const [ids] = useState(favorites);
+  const fav = useApi<any>(ids.length ? `/products?ids=${ids.join(',')}` : null).data;
+  const all = useApi<any>('/products?sort=new');
+  // Les favoris gardent l'ordre des visites et ne sont pas répétés plus bas.
+  const mine: Card[] = ids.map(id => fav?.items.find((p: Card) => p.id === id)).filter(Boolean);
   return (
     <div className="-mx-3 -mt-3 space-y-2">
       <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-2">
         {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex h-[52px] w-[132px] shrink-0 items-center gap-2 rounded bg-white px-2.5">
           <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">{ICON[icon]}</svg><strong className="text-[11px] leading-tight">{t(label)}</strong></Link>)}
       </nav>
-      <State data={data} error={error}>{() => {
-        const promo = !!data.promos.length, row: Card[] = promo ? data.promos : data.popular;
-        return <>
-          {row.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-[#ffe1ec]/50">
-            <Link to="/search?sort=popular" className="mb-2 flex items-center justify-between"><span><h2 className="text-base leading-tight">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><span className="text-[11px] text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</span></span><span className="text-2xl" aria-label={t('Tout voir')}>→</span></Link>
-            <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[136px] shrink-0">
-              <span className="block size-[136px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
-              <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong>
-              <span className="block truncate text-[10px] leading-tight text-ink/60">{t('Min. : 1 pièce')}</span></Link>)}</div>
-          </section>}
-          {data.recent.length > 1 && <div className="mx-2 grid grid-cols-2 gap-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-[#ffe1ec]/50">
-            <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-gold" />
-            <Tile title="Coups de cœur" items={data.rated.length > 1 ? data.rated : data.popular} to="/search?sort=rating" shine="shine-light" />
-          </div>}
-        </>;
-      }}</State>
-      {all && <section className="mx-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-[#ffe1ec]/50">
-        <h2 className="mb-2 text-base">{t('Pour vous')}</h2>
-        {all.items.length ? <Grid items={all.items} /> : <div className="space-y-3 rounded-lg p-6 text-center shine-gold">
-          <h3 className="text-base">{t('Les premières boutiques arrivent')}</h3>
-          <p className="text-[13px]">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
-          <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
-        {all.more && <Link className="btn-soft mt-3 w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
+      {mine.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-2 shadow-sm shadow-[#ffe1ec]/50">
+        <h2 className="mb-1.5 text-[14px] leading-tight">{t('Vos favoris')}</h2>
+        <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{mine.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[108px] shrink-0">
+          <span className="block size-[108px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
+          <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong></Link>)}</div>
       </section>}
-      {!!data?.featured.length && <section className="mx-2 space-y-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-[#ffe1ec]/50"><h2 className="text-base">{t('Boutiques recommandées')}</h2><StoreRow items={data.featured} /></section>}
+      <State data={all.data} error={all.error}>{() => {
+        const rest: Card[] = all.data.items.filter((p: Card) => !mine.some(m => m.id === p.id));
+        return (rest.length > 0 || !mine.length) && <section className="mx-2 rounded-xl bg-white px-2 py-2 shadow-sm shadow-[#ffe1ec]/50">
+          {rest.length ? <Grid items={rest} /> : <div className="space-y-3 rounded-lg p-6 text-center shine-gold">
+            <h3 className="text-base">{t('Les premières boutiques arrivent')}</h3>
+            <p className="text-[13px]">{t('Ouvrez la vôtre et soyez visible dès le premier jour.')}</p>
+            <Link className="btn-hot" to="/become-merchant">{t('Devenir marchand')}</Link></div>}
+          {all.data.more && <Link className="btn-soft mt-3 w-full" to="/search?sort=new&page=2">{t('Voir plus de produits')}</Link>}
+        </section>;
+      }}</State>
     </div>
   );
 }
@@ -138,6 +124,7 @@ export function Product() {
     try { if (navigator.share) return await navigator.share({ title: p.title, url: location.href }); await navigator.clipboard.writeText(location.href); toast(t('Lien copié')); }
     catch (e: any) { if (e.name !== 'AbortError') prompt(t('Copiez ce lien'), location.href); }
   };
+  useEffect(() => { if (p?.id) remember(Number(p.id)); }, [p?.id]);
   return (
     <State data={p} error={error}>{() => {
       const v = p.variants.find((x: any) => x.id === variant) ?? p.variants.find((x: any) => x.stock > 0) ?? p.variants[0];
@@ -206,6 +193,7 @@ export function Stores() {
 export function Store() {
   const { slug } = useParams();
   const chosenId = Number(useSearchParams()[0].get('produit'));
+  useEffect(() => { remember(chosenId); }, [chosenId]);
   const { data: s, error } = useApi<any>(`/stores/${slug}`);
   const items = useApi<any>(`/products?store=${slug}`).data?.items as Card[] | undefined;
   const chosen = useApi<any>(chosenId ? `/products/${chosenId}` : null).data;
