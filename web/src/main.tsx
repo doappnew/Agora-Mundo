@@ -61,8 +61,8 @@ function Layout() {
   const subTab = ({ isActive }: { isActive: boolean }) => `relative flex items-center ${isActive ? 'font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-ink' : ''}`;
   return (
     <div className="min-h-screen pb-20 md:pb-0">
-      <header className="sticky top-0 z-40 bg-white text-ink shadow-md shadow-[#ffc4da]/40">
-        <div className="group mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#ffebf3] via-[#fff5f9] to-[#e9f6ff] pl-3 pr-1">
+      <header className="sticky top-0 z-40 bg-white text-ink shadow-md shadow-[#ffe1ec]/40">
+        <div className="group mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#fff6fa] via-[#fffbfd] to-[#f5fbff] pl-3 pr-1">
           {detail && <button className="max-w-10 shrink-0 pr-1 text-3xl leading-none transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0" aria-label={t('Retour')} onClick={() => history.length > 1 ? nav(-1) : nav('/')}>‹</button>}
           <Link to="/" aria-label="Agora Mundo" className="flex max-w-48 shrink-0 items-center gap-1 whitespace-nowrap transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Logo className="size-7" /><span className={`text-[15px] font-extrabold tracking-tight text-leaf ${detail ? 'hidden md:inline' : ''}`}>Agora Mundo</span></Link>
           <div className="min-w-0 flex-1"><Search /></div>
