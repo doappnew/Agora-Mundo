@@ -15,12 +15,11 @@ import { Become, Merchant } from './pages/merchant.tsx';
 import { Chat } from './pages/chat.tsx';
 import { Admin } from './pages/admin.tsx';
 
-/** La bande dorée, d'après le croquis du fondateur : elle monte d'en bas à gauche puis file sous le nom. */
+/** Petit arc doré centré entre les deux mots du nom, choisi par le fondateur. */
 const Ribbon = () => (
-  <svg viewBox="0 0 142 20" preserveAspectRatio="none" className="pointer-events-none absolute -left-[10px] top-[20px] h-[20px] w-[calc(100%+12px)]" aria-hidden="true">
-    <defs><linearGradient id="bande-or" x1="0" x2="1"><stop offset="0" stopColor="#a86c06" /><stop offset=".25" stopColor="#f6c94f" /><stop offset=".55" stopColor="#c8890f" /><stop offset=".8" stopColor="#ffd86e" /><stop offset="1" stopColor="#b57a0a" /></linearGradient></defs>
-    <path d="M0 17C8 8 32 3.800 70 3.600C100 3.400 122 3 136 3.800L142 5.800L138 8.200C132 6 118 5.600 100 5.900C72 6.400 48 7.300 32 9.800C18 12.200 9 15.500 4 20Z" fill="url(#bande-or)" />
-    <path d="M7 13C18 7.500 36 5.200 70 4.700C94 4.400 112 4.200 130 4.600" fill="none" stroke="#fff0b8" strokeWidth=".7" strokeLinecap="round" />
+  <svg viewBox="4 4 124 17" className="pointer-events-none absolute left-1/2 top-[calc(100%+1px)] h-[6px] w-[44px] -translate-x-1/2" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="bande-or" x1="0" x2="1"><stop offset="0" stopColor="#a86c06" /><stop offset=".28" stopColor="#f6c94f" /><stop offset=".5" stopColor="#c8890f" /><stop offset=".72" stopColor="#ffdc7a" /><stop offset="1" stopColor="#a86c06" /></linearGradient></defs>
+    <path d="M4 20C14 0 118 0 128 20C112 7 20 7 4 20Z" fill="url(#bande-or)" />
   </svg>
 );
 
@@ -74,8 +73,7 @@ function Layout() {
       <header className="sticky top-0 z-40 bg-white text-ink shadow-md shadow-[#ffe1ec]/40">
         <div className="group mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#fff6fa] via-[#fffbfd] to-[#f5fbff] pl-3 pr-1">
           {detail && <button className="max-w-10 shrink-0 pr-1 text-3xl leading-none transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0" aria-label={t('Retour')} onClick={() => history.length > 1 ? nav(-1) : nav('/')}>‹</button>}
-          <Link to="/" aria-label="Agora Mundo" className="relative flex max-w-48 shrink-0 items-center gap-1 whitespace-nowrap transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Logo className="size-7" /><span className={`wordmark ${detail ? 'text-[14px]' : 'text-[16px]'} ${detail && !pathname.startsWith('/product/') ? 'hidden md:inline' : ''}`}><span className="text-[#0b2a6f]">Agora</span> <span className="wordmark-rose">Mundo</span></span>
-            {(!detail || pathname.startsWith('/product/')) && <Ribbon />}</Link>
+          <Link to="/" aria-label="Agora Mundo" className="relative flex max-w-48 shrink-0 items-center gap-1 whitespace-nowrap transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Logo className="size-7" /><span className={`wordmark ${detail ? 'text-[14px]' : 'text-[16px]'} ${detail && !pathname.startsWith('/product/') ? 'hidden md:inline' : ''}`}><span className="text-[#0b2a6f]">Agora</span><span className="relative"> {(!detail || pathname.startsWith('/product/')) && <Ribbon />}</span><span className="wordmark-rose">Mundo</span></span></Link>
           <div className="min-w-0 flex-1"><Search /></div>
           <Link to="/cart" className="hidden size-10 place-items-center rounded-full text-xl hover:bg-sand md:grid" aria-label={t('Panier')}>🛒</Link>
           <div className="max-w-12 shrink-0 transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Menu /></div>
