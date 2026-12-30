@@ -527,5 +527,15 @@
  "Passer la commande": "Start order",
  "Photos": "Photos",
  "sur ce produit": "off this product",
- "Ceci est votre produit : ces boutons servent à vos clients.": "This is your product: these buttons are for your customers."
+ "Ceci est votre produit : ces boutons servent à vos clients.": "This is your product: these buttons are for your customers.",
+ "En ligne": "Online",
+ "Hors ligne": "Offline",
+ "Ne payez jamais en dehors de l’application.": "Never pay outside the app.",
+ "Lu": "Read",
+ "Non lu": "Unread",
+ "Photo": "Photo",
+ "Écrivez votre message ici": "Write your message here",
+ "Envoyer une photo": "Send a photo",
+ "Mes clients": "My customers",
+ "Mes achats": "My purchases"
 }

@@ -191,6 +191,23 @@ describe('parcours complet', () => {
     expect((await call(outsider, 'GET', `/api/disputes/${part.id}`)).status).toBe(404);
   });
 
+  it('tient une discussion en direct avec accusés de lecture, réservée aux deux parties', async () => {
+    await ok('client', 'POST', '/api/messages/chez-awa', { body: 'Bonjour' });
+    expect((await ok('awa', 'POST', '/api/ping')).unread).toBeGreaterThan(0);
+    const [conv] = await ok('awa', 'GET', '/api/merchant/messages');
+    expect(conv.unread).toBeGreaterThan(0);
+    const seller = await ok('awa', 'GET', `/api/merchant/messages/${conv.customer_id}`);
+    expect(seller.peer.online).toBe(true);
+    await ok('awa', 'POST', `/api/merchant/messages/${conv.customer_id}`, { body: 'Bienvenue' });
+    const buyer = await ok('client', 'GET', '/api/messages/chez-awa');
+    expect(buyer.messages.map((m: any) => [m.body, m.read])).toEqual(expect.arrayContaining([['Bonjour', true]]));
+    expect(buyer.messages.at(-1).body).toBe('Bienvenue');
+    expect((await call('client', 'POST', '/api/messages/chez-awa', {})).status).toBe(400);
+    const { url: other } = await ok('awa', 'POST', '/api/media', { data: jpeg });
+    expect((await call('client', 'POST', '/api/messages/chez-awa', { photo: other })).status).toBe(403);
+    expect((await call('kofi', 'GET', `/api/merchant/messages/${conv.customer_id}`)).status).toBeGreaterThanOrEqual(400);
+  });
+
   it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {
     await db.q(`update subscriptions set starts_at=now()-interval '2 month', ends_at=now()-interval '1 day' where user_id=(select id from users where username='awa')`);
     expect((await ok(null, 'GET', '/api/products?store=chez-awa')).items).toEqual([]);

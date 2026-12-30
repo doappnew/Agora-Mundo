@@ -59,7 +59,9 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post('/api/media', { bodyLimit: 1_000_000 }, async req => {
     const u = await g.user(req);
     const buyer = (await db.q(`select 1 from orders where buyer_id=$1 and status='paid' limit 1`, [u.id])).length > 0;
-    if (!buyer) await requireSubscription(db.q, u.id);
+    // Un visiteur qui discute avec un vendeur peut joindre quelques photos.
+    const [{ chat, sent }] = await db.q(`select exists(select 1 from messages where customer_id=$1) chat,(select count(*)::int from media where owner_id=$1) sent`, [u.id]);
+    if (!buyer && !(chat && sent < 40)) await requireSubscription(db.q, u.id);
     const { data } = parse(z.object({ data: z.string().max(900_000) }), req.body);
     const bytes = Buffer.from(data, 'base64');
     // Le type est déduit du contenu, jamais de ce qu'annonce le client.
@@ -259,14 +261,4 @@ export function merchantRoutes(app: FastifyInstance, ctx: Ctx) {
     return r.length ? { ok: true } : fail(404, 'Avis introuvable');
   });
 
-  app.get('/api/merchant/messages', async req => db.q(`select m.customer_id,u.username,m.from_store,m.body,m.created_at from messages m
-    join users u on u.id=m.customer_id where m.store_id=$1 order by m.id desc limit 300`, [(await g.store(req)).store.id]));
-  app.post<{ Params: { id: string } }>('/api/merchant/messages/:id', async req => {
-    const { store } = await g.store(req), customer = id(req.params.id);
-    const { body } = parse(z.object({ body: z.string().trim().min(1).max(1000) }), req.body);
-    if (!(await db.q('select 1 from messages where store_id=$1 and customer_id=$2 limit 1', [store.id, customer])).length) fail(404, 'Conversation introuvable');
-    await db.q('insert into messages(store_id,customer_id,from_store,body) values($1,$2,true,$3)', [store.id, customer, body]);
-    await notify(db.q, customer, 'message', { store: store.slug });
-    return { ok: true };
-  });
 }

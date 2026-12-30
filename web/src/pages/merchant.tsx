@@ -1,6 +1,6 @@
 import { Charter } from '../charter.tsx';
 import { Dispute } from '../dispute.tsx';
-import { Thread } from './chat.tsx';
+import { Conversations } from '../inbox.tsx';
 import { COUNTRIES, countryValue, type Zone } from '../zones.ts';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
@@ -205,16 +205,10 @@ function Finance() {
     <div className="card overflow-x-auto"><h3 className="text-lg">{t('Registre')}</h3><table className="w-full text-sm"><tbody>{data.entries.map((e: any, i: number) => <tr key={i} className="border-t border-sand"><td>{date(e.created_at)}</td><td>{t(KINDS[e.kind] ?? e.kind)}</td><td>{t(e.account === 'merchant_pending' ? 'En attente' : 'Disponible')}</td><td className="text-right">{pi(e.amount)}</td></tr>)}</tbody></table></div></div>}</State>;
 }
 function Inbox() {
-  const messages = useApi<any[]>('/merchant/messages'), reviews = useApi<any[]>('/merchant/reviews');
+  const reviews = useApi<any[]>('/merchant/reviews');
   const { run } = useAction();
-  const [open, setOpen] = useState<number>();
-  useEffect(() => { const timer = setInterval(messages.reload, 5000); return () => clearInterval(timer); }, []);
-  const all = messages.data ?? [], clients = [...new Set(all.map(m => m.customer_id))];
   return <div className="grid gap-4 md:grid-cols-2">
-    <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Messages')}</h3>{clients.map(c => { const thread = all.filter(m => m.customer_id === c); return <div key={c} className="border-t border-sand pt-2">
-      <button className="w-full text-left" onClick={() => setOpen(open === c ? undefined : c)}><strong>@{thread[0].username}</strong><span className="block truncate text-ink/60">{thread[0].body}</span></button>
-      {open === c && <Thread messages={[...thread].reverse()} mine="store" send={async body => { const ok = await run(() => api(`/merchant/messages/${c}`, 'POST', { body })); if (ok) messages.reload(); return ok; }} />}
-    </div>; })}{!clients.length && <p className="text-ink/60">{t('Aucun message pour le moment.')}</p>}</div>
+    <div className="space-y-2"><h3 className="text-lg">{t('Messages')}</h3><Conversations path="/merchant/messages" to={m => `/chat/client/${m.customer_id}`} empty={t('Aucun message pour le moment.')} /></div>
     <div className="card space-y-2 text-sm"><h3 className="text-lg">{t('Avis clients')}</h3>{reviews.data?.map(r => <p key={r.id}>{'★'.repeat(r.rating)} {r.title} — {r.comment} {r.reply ? <em>↳ {r.reply}</em> : <button className="underline" onClick={() => { const reply = prompt(t('Votre réponse')); if (reply) run(() => api(`/merchant/reviews/${r.id}`, 'POST', { reply })).then(reviews.reload); }}>{t('Répondre')}</button>}</p>)}</div>
   </div>;
 }

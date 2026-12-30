@@ -174,19 +174,4 @@ export function customerRoutes(app: FastifyInstance, ctx: Ctx) {
     return { ok: true };
   });
 
-  // Messagerie client ↔ boutique
-  app.get('/api/messages', async req => db.q(`select distinct on (m.store_id) s.slug,s.name,s.logo_url,m.body,m.from_store,m.created_at
-     from messages m join stores s on s.id=m.store_id where m.customer_id=$1 order by m.store_id,m.id desc`, [(await g.user(req)).id]));
-  app.get<{ Params: { slug: string } }>('/api/messages/:slug', async req => db.q(
-    `select m.from_store,m.body,m.created_at from messages m join stores s on s.id=m.store_id
-     where s.slug=$1 and m.customer_id=$2 order by m.id limit 200`, [req.params.slug, (await g.user(req)).id]));
-  app.post<{ Params: { slug: string } }>('/api/messages/:slug', async req => {
-    const u = await g.user(req);
-    const { body } = parse(z.object({ body: z.string().trim().min(1).max(1000) }), req.body);
-    const [s] = await db.q(`select id,owner_id from stores where slug=$1 and status='active' and verification='verified'`, [req.params.slug]);
-    if (!s || s.owner_id === u.id) fail(404, 'Boutique introuvable');
-    await db.q('insert into messages(store_id,customer_id,from_store,body) values($1,$2,false,$3)', [s.id, u.id, body]);
-    await notify(db.q, s.owner_id, 'message', {});
-    return { ok: true };
-  });
 }

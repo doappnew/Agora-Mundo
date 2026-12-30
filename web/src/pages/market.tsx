@@ -1,3 +1,4 @@
+import { Conversations } from '../inbox.tsx';
 import { favorites, remember } from '../favorites.ts';
 import { useState, type ReactNode, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -254,11 +255,8 @@ export function Store() {
 
 export function Messages() {
   const { me } = useSession();
-  const { data, error } = useApi<any[]>(me ? '/messages' : null);
-  return <Guard><div className="space-y-3"><h1 className="text-3xl">{t('Messages')}</h1><State data={data} error={error}>{() => data!.length
-    ? <>{[...data!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(m => <Link key={m.slug} to={`/chat/${m.slug}`} className="card flex items-center gap-3">
-      {m.logo_url ? <img src={m.logo_url} alt="" className="size-12 rounded-full object-cover" /> : <span className="grid size-12 place-items-center rounded-full bg-sand font-bold">{m.name[0]}</span>}
-      <span className="min-w-0 flex-1"><strong className="block truncate">{m.name}</strong><span className="block truncate text-sm text-ink/60">{m.from_store ? '' : `${t('Vous')} : `}{m.body}</span></span>
-      <span className="text-[11px] text-ink/50">{date(m.created_at)}</span></Link>)}</>
-    : <Empty>{t('Aucun message. Écrivez à un vendeur depuis sa boutique.')}</Empty>}</State></div></Guard>;
+  return <Guard><div className="space-y-3"><h1 className="text-2xl">{t('Messages')}</h1>
+    {me?.store && <><h2 className="text-base">{t('Mes clients')}</h2><Conversations path="/merchant/messages" to={m => `/chat/client/${m.customer_id}`} empty={t('Aucun message pour le moment.')} /><h2 className="pt-2 text-base">{t('Mes achats')}</h2></>}
+    <Conversations path="/messages" to={m => `/chat/${m.slug}`} empty={t('Aucun message. Écrivez à un vendeur depuis sa boutique.')} />
+  </div></Guard>;
 }

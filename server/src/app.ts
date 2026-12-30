@@ -13,6 +13,7 @@ import { customerRoutes } from './customer.ts';
 import { paymentRoutes } from './payments.ts';
 import { merchantRoutes } from './merchant.ts';
 import { adminRoutes } from './admin.ts';
+import { chatRoutes } from './chat.ts';
 import { disputeRoutes } from './disputes.ts';
 
 export async function buildApp(config: Config, db: Db) {
@@ -39,7 +40,7 @@ export async function buildApp(config: Config, db: Db) {
   app.get('/api/health', async () => { await db.q('select 1'); return { ok: true }; });
   // Diagnostic de connexion : le message est seulement journalisé avec l'adresse de la requête.
   app.get('/api/client-error', async (_req, reply) => reply.code(204).send());
-  publicRoutes(app, ctx); customerRoutes(app, ctx); paymentRoutes(app, ctx); merchantRoutes(app, ctx); adminRoutes(app, ctx); disputeRoutes(app, ctx);
+  publicRoutes(app, ctx); customerRoutes(app, ctx); paymentRoutes(app, ctx); merchantRoutes(app, ctx); adminRoutes(app, ctx); disputeRoutes(app, ctx); chatRoutes(app, ctx);
 
   const web = fileURLToPath(new URL('../../web/dist', import.meta.url));
   if (existsSync(web)) {
