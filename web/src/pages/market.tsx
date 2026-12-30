@@ -23,12 +23,27 @@ const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
       <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{s.city}, {s.country}</span><Verified v={s.verification} /></span></Link>)}
   </div>
 );
-/** Petits pictogrammes colorés des raccourcis. */
+/** Pictogrammes en relief des raccourcis, sur une grille de 32. */
 const ICON: Record<string, ReactNode> = {
-  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#b8002e" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffc9d2" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff4d6d" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#f5003d" /></>,
-  quote: <><circle cx="11" cy="13" r="9" fill="#f5003d" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#b8002e" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
-  sell: <><path d="M4 10v11h16V10" fill="#ff4d6d" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#b8002e" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
-  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#f5003d" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffc9d2" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
+  cats: <>{[[3, 3, '#ff4d6d'], [17, 3, '#ffc9d2'], [3, 17, '#ff4d6d'], [17, 17, '#f5003d']].map(([x, y, c]) => <g key={`${x}-${y}`}>
+    <rect x={Number(x) + 1} y={Number(y) + 1.500} width="12" height="12" rx="2.500" fill={c === '#ffc9d2' ? '#ff9db0' : '#b8002e'} /><rect x={x as number} y={y as number} width="12" height="12" rx="2.500" fill={c as string} />
+    <path d={`M${Number(x) + 2.500} ${Number(y) + 2.500}h6`} stroke="#fff" strokeOpacity=".55" strokeWidth="1.400" strokeLinecap="round" /></g>)}</>,
+  quote: <>
+    {/* Grand cercle, cercle intérieur et point central, avec la fléchette plantée au milieu */}
+    <circle cx="18" cy="18" r="13" fill="#b8002e" /><circle cx="17" cy="17" r="13" fill="#f5003d" /><circle cx="17" cy="17" r="9.500" fill="#fff" />
+    <circle cx="17" cy="17" r="6.500" fill="#f5003d" /><circle cx="17" cy="17" r="3.800" fill="#fff" /><circle cx="17" cy="17" r="1.800" fill="#b8002e" />
+    <path d="M16.500 16.500 6 6" stroke="#5c0a2e" strokeWidth="1.800" strokeLinecap="round" />
+    <path d="M8.500 8.500 7.800 3.500 4.500 1 4 4 1 4.500 3.500 7.800z" fill="#ffc21f" stroke="#c8890f" strokeWidth=".6" strokeLinejoin="round" />
+  </>,
+  sell: <>
+    {/* Boutique : toit, auvent rayé festonné, vitrine et porte */}
+    <rect x="5" y="13" width="22" height="16" rx="1" fill="#ffd9df" /><rect x="5" y="27" width="22" height="3" rx="1" fill="#b8002e" />
+    <rect x="8" y="18" width="7" height="6" rx=".8" fill="#fff" stroke="#f5003d" strokeWidth="1" /><path d="M18 27v-8.500a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V27z" fill="#f5003d" /><circle cx="22.500" cy="22.500" r=".8" fill="#fff" />
+    <path d="M6 3h20l4 9H2z" fill="#f5003d" />
+    <path d="M10.800 3 9 12h4.700l.7-9zM17.600 3l.7 9H23l-1.800-9z" fill="#fff" />
+    <path d="M2 12h28c0 2.200-1.600 3.700-3.500 3.700S23 14.200 23 12c0 2.200-1.600 3.700-3.500 3.700S16 14.200 16 12c0 2.200-1.600 3.700-3.500 3.700S9 14.200 9 12c0 2.200-1.600 3.700-3.500 3.700S2 14.200 2 12z" fill="#d6003a" />
+  </>,
+  box: <><path d="M5 10 16 4l11 6v13l-11 6-11-6z" fill="#f5003d" /><path d="M16 16v13l11-6V10z" fill="#b8002e" /><path d="m5 10 11 6 11-6-11-6z" fill="#ffc9d2" /><path d="m10.500 7 11 6v5l-3-1.500v-4.800L8 8.300z" fill="#ffc21f" /></>,
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
@@ -42,7 +57,7 @@ export function Home() {
     <div className="-mx-3 -mt-3 space-y-2">
       <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-2">
         {SHORTCUTS.map(([icon, label, to]) => <Link key={to} to={to} className="flex h-[52px] w-[132px] shrink-0 items-center gap-2 rounded bg-white px-2.5">
-          <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">{ICON[icon]}</svg><strong className="text-[11px] leading-tight">{t(label)}</strong></Link>)}
+          <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden="true">{ICON[icon]}</svg><strong className="text-[11px] leading-tight">{t(label)}</strong></Link>)}
       </nav>
       {mine.length > 0 && <section className="mx-2 rounded-xl bg-white px-3 py-2 shadow-sm shadow-[#ffe1ec]/50">
         <h2 className="mb-1.5 text-[14px] leading-tight">{t('Vos favoris')}</h2>
