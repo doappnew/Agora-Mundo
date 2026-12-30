@@ -15,12 +15,19 @@ import { Become, Merchant } from './pages/merchant.tsx';
 import { Chat } from './pages/chat.tsx';
 import { Admin } from './pages/admin.tsx';
 
-/** La bande dorée du logo : elle part sous le sac et remonte en soulignant le nom. */
+/** La bande dorée du logo : son dos arrondi souligne le nom et ses deux bouts retombent en boucles. */
 const Ribbon = () => (
-  <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[7px] left-[6px] h-[15px] w-[calc(100%-6px)]" aria-hidden="true">
-    <defs><linearGradient id="bande-or" x1="0" x2="1"><stop offset="0" stopColor="#b87a0c" /><stop offset=".35" stopColor="#f6c94f" /><stop offset=".6" stopColor="#d49a1c" /><stop offset=".85" stopColor="#ffdc7a" /><stop offset="1" stopColor="#c8890f" /></linearGradient></defs>
-    <path d="M0 8C7 14 22 14 40 12C62 10 84 7 100 1C88 10 64 14 40 14C20 14.500 5 13.500 0 8Z" fill="url(#bande-or)" />
-    <path d="M6 11.500C16 13.500 28 12.800 42 11.800C62 10.300 82 7.500 97 2.800" fill="none" stroke="#fff0b8" strokeWidth=".7" vectorEffect="non-scaling-stroke" />
+  <svg viewBox="0 0 110 16" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[7px] left-[28px] h-[16px] w-[calc(100%-26px)] overflow-visible" aria-hidden="true">
+    <defs><linearGradient id="bande-or" x1="0" x2="1"><stop offset="0" stopColor="#a86c06" /><stop offset=".28" stopColor="#f6c94f" /><stop offset=".5" stopColor="#c8890f" /><stop offset=".72" stopColor="#ffdc7a" /><stop offset="1" stopColor="#a86c06" /></linearGradient></defs>
+    {/* Ruban principal, large au milieu et effilé aux bouts */}
+    <path d="M3 14C14 2 96 2 107 14C92 7.500 18 7.500 3 14Z" fill="url(#bande-or)" />
+    {/* Boucles aux deux extrémités */}
+    <path d="M3 14C1 16.500-2.500 14.500-1 12.500C0 11.300 2 12 1.600 13.300M107 14C109 16.500 112.500 14.500 111 12.500C110 11.300 108 12 108.400 13.300" fill="none" stroke="url(#bande-or)" strokeWidth="1.100" strokeLinecap="round" />
+    {/* Fil d'or qui s'entrelace avec le ruban */}
+    <path d="M10 15.500C24 4.500 40 5 55 8.500C70 12 90 9 100 4" fill="none" stroke="url(#bande-or)" strokeWidth=".9" strokeLinecap="round" />
+    <path d="M14 9C32 4.200 78 4.200 96 9" fill="none" stroke="#fff3c4" strokeWidth=".6" strokeLinecap="round" />
+    {/* Éclat */}
+    <path d="M101 0Q101.600 3 104.600 3.600Q101.600 4.200 101 7.200Q100.400 4.200 97.400 3.600Q100.400 3 101 0Z" fill="#f2b92c" />
   </svg>
 );
 
