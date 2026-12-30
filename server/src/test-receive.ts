@@ -47,7 +47,8 @@ export function testSettings(config: Config) {
   const amount = Math.round(Math.min(asked > 0 ? asked : 0.1, 1) * 1e7) / 1e7;
   let chain: Chain | null = null;
   if (config.TEST_RECEIVE_ENABLED === '1' && config.PI_API_KEY) {
-    try { chain = testnetChain(config.WALLET_PRIVATE_SEED); } catch { /* clé absente ou invalide : jamais journalisée */ }
+    // À défaut, la clé Testnet déjà configurée pour les reversements (même portefeuille).
+    try { chain = testnetChain(config.WALLET_PRIVATE_SEED || config.APP_WALLET_SEED); } catch { /* clé absente ou invalide : jamais journalisée */ }
   }
   return { amount, chain };
 }

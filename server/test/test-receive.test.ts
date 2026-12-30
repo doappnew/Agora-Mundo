@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { Keypair } from '@stellar/stellar-sdk';
 import { loadConfig } from '../src/config.ts';
 import { connect, migrate, type Db } from '../src/db.ts';
 import { recover, sendTest, testSettings, testStatus, type Deps } from '../src/test-receive.ts';
@@ -73,6 +74,7 @@ it('est éteint par défaut et plafonne le montant', () => {
   const base = { DATABASE_URL: url, PI_API_KEY: 'k' };
   expect(testSettings(loadConfig(base)).chain).toBeNull();
   expect(testSettings(loadConfig({ ...base, TEST_RECEIVE_ENABLED: '1', WALLET_PRIVATE_SEED: 'invalide' })).chain).toBeNull();
+  expect(testSettings(loadConfig({ ...base, TEST_RECEIVE_ENABLED: '1', APP_WALLET_SEED: Keypair.random().secret() })).chain).not.toBeNull();
   expect(testSettings(loadConfig(base)).amount).toBe(0.1);
   expect(testSettings(loadConfig({ ...base, TEST_RECEIVE_AMOUNT: '50' })).amount).toBe(1);
 });
