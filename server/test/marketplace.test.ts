@@ -221,6 +221,14 @@ describe('parcours complet', () => {
     expect((await call('kofi', 'GET', `/api/admin/support/${c.customer_id}`)).status).toBe(403);
   });
 
+  it('montre les textes des vendeurs dans la langue choisie, sans toucher à l’original', async () => {
+    const [p] = await db.q('select id,title from products where id=$1', [product]);
+    await db.q('insert into translations(hash,en) values(md5($1),$2) on conflict do nothing', [p.title, 'Star Phone']);
+    const en = await app.inject({ method: 'GET', url: `/api/products/${p.id}`, headers: { 'x-lang': 'en' } });
+    expect(en.json().title).toBe('Star Phone');
+    expect((await ok(null, 'GET', `/api/products/${p.id}`)).title).toBe(p.title);
+  });
+
   it('masque la boutique si l’accès marchand prend fin, sans bloquer les commandes', async () => {
     await db.q(`update subscriptions set starts_at=now()-interval '2 month', ends_at=now()-interval '1 day' where user_id=(select id from users where username='awa')`);
     expect((await ok(null, 'GET', '/api/products?store=chez-awa')).items).toEqual([]);

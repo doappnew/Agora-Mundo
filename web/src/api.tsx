@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { t } from './i18n.ts';
+import { lang, t } from './i18n.ts';
 import { initPi, piAuthenticate, piAuthorisePayments, PiError, waitForPi } from './pi.ts';
 
 /** Doit correspondre à la version attendue par le serveur. */
@@ -8,7 +8,7 @@ let token = (() => { try { return sessionStorage.getItem('token'); } catch { ret
 const keep = (v: string | null) => { token = v; try { v ? sessionStorage.setItem('token', v) : sessionStorage.removeItem('token'); } catch { /* session en mémoire */ } };
 
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(`/api${path}`, { method, headers: { 'x-lang': lang, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { if (res.status === 401) keep(null); throw new Error(data.error ?? t('Une erreur est survenue')); }
   return data;

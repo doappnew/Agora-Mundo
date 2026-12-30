@@ -48,8 +48,8 @@ const Stores = () => <List search path="/admin/stores" row={(s, act) => {
     <p className="w-full rounded-lg bg-cream p-2 text-[13px]">{t('Suivi')} : {s.delivered} {t('livrées')} · {s.disputes} {t('litiges')} · {s.late} {t('retards')} · {s.refunds} {t('remboursées')} · ★ {s.rating ?? '—'}<br />{s.charter_accepted_at ? `✓ ${t('Charte acceptée le')} ${date(s.charter_accepted_at)}` : t('Charte non acceptée')}</p>
     {s.disputes >= 3 && <p className="w-full font-bold text-coral">⚠ {t('À examiner : 3 litiges ou plus')}</p>}
     {s.verification !== 'verified' && <><button className="btn !py-1.5" onClick={() => review('verified')}>{t('Valider la boutique')}</button>
-      <Btn onClick={() => { const note = prompt(t('Motif du refus')); if (note) review('unverified', note); }}>Refuser</Btn></>}
-    {s.verification === 'verified' && <Btn onClick={() => review('unverified')}>Retirer la validation</Btn>}
+      <Btn onClick={() => { const note = prompt(t('Motif du refus')); if (note) review('unverified', note); }}>{t('Refuser')}</Btn></>}
+    {s.verification === 'verified' && <Btn onClick={() => review('unverified')}>{t('Retirer la validation')}</Btn>}
     <Btn onClick={() => act(`/admin/stores/${s.id}`, 'POST', { status: s.status === 'active' ? 'suspended' : 'active' })}>{s.status === 'active' ? 'Suspendre' : 'Réactiver'}</Btn></>; }} />;
 const Products = () => <List search path="/admin/products" row={(p, act) => <><Grow>{p.title} · {p.store} <span className="chip">{status(p.status)}</span></Grow><Btn onClick={() => act(`/admin/products/${p.id}`, 'POST', { blocked: p.status !== 'blocked' })}>{p.status === 'blocked' ? 'Débloquer' : 'Bloquer'}</Btn></>} />;
 
@@ -60,7 +60,7 @@ function Categories() {
   const value = edit ? Object.fromEntries(Object.keys(blank).map(k => [k, edit[k] ?? 0])) : blank;
   return <div className="space-y-3">
     <Editor key={`${edit?.id}-${n}`} initial={value} label={edit ? 'Modifier la catégorie' : 'Créer la catégorie'} save={async v => { await api(edit ? `/admin/categories/${edit.id}` : '/admin/categories', edit ? 'PUT' : 'POST', { ...v, parent_id: v.parent_id || null }); setEdit(null); setN(x => x + 1); }} />
-    <List key={n} path="/admin/categories" row={(c, act) => <><Grow>{c.icon} {c.name_fr} <span className="text-ink/50">#{c.id} · {c.slug}{c.parent_id && ` · ↳ ${c.parent_id}`}{!c.active && ' · off'}</span></Grow><Btn onClick={() => setEdit(c)}>Modifier</Btn><Btn onClick={() => confirm(t('Supprimer ?')) && act(`/admin/categories/${c.id}`, 'DELETE')}>Supprimer</Btn></>} />
+    <List key={n} path="/admin/categories" row={(c, act) => <><Grow>{c.icon} {c.name_fr} <span className="text-ink/50">#{c.id} · {c.slug}{c.parent_id && ` · ↳ ${c.parent_id}`}{!c.active && ' · off'}</span></Grow><Btn onClick={() => setEdit(c)}>{t('Modifier')}</Btn><Btn onClick={() => confirm(t('Supprimer ?')) && act(`/admin/categories/${c.id}`, 'DELETE')}>{t('Supprimer')}</Btn></>} />
   </div>;
 }
 function Plans() {
@@ -103,7 +103,7 @@ function Payouts() {
 const Reports = () => <List path="/admin/reports" row={(r, act) => {
   const close = (outcome: string) => { const note = prompt(t('Note de décision')); if (!note) return; const txid = outcome === 'refunded' ? prompt(t('TXID du remboursement déjà effectué')) : undefined; if (txid !== null) act(`/admin/reports/${r.id}`, 'POST', { outcome, note, txid: txid?.trim() }); };
   return <>{r.kind === 'dispute' && <Dispute subId={r.sub_order_id} />}<Grow><span className="chip">{r.kind === 'dispute' ? t('Litige') : r.kind === 'buyer' ? t('Acheteur signalé') : t('Signalement')}</span> {r.kind === 'buyer' ? `@${r.buyer} (${t('par')} ${r.store_name})` : `@${r.username}`} · {r.product ?? (r.total && pi(r.total))}{r.kind === 'dispute' && ` · ${r.store_name}`} <p>{r.reason}</p>{r.resolution && <em>{r.resolution}</em>}</Grow>
-    {r.status === 'open' ? (r.kind === 'dispute' ? <><Btn onClick={() => close('delivered')}>Livrée</Btn><Btn onClick={() => close('refunded')}>Remboursée</Btn></> : <><Btn onClick={() => close('resolved')}>Traité</Btn><Btn onClick={() => close('rejected')}>Rejeter</Btn></>) : <span className="chip">{t(r.status === 'resolved' ? 'Traité' : 'Rejeté')}</span>}</>;
+    {r.status === 'open' ? (r.kind === 'dispute' ? <><Btn onClick={() => close('delivered')}>{t('Livrée')}</Btn><Btn onClick={() => close('refunded')}>{t('Remboursée')}</Btn></> : <><Btn onClick={() => close('resolved')}>{t('Traité')}</Btn><Btn onClick={() => close('rejected')}>{t('Rejeter')}</Btn></>) : <span className="chip">{t(r.status === 'resolved' ? 'Traité' : 'Rejeté')}</span>}</>;
 }} />;
 const Users = () => <List search path="/admin/users" row={(u, act) => <><Grow>@{u.username} #{u.id} {u.roles.map((r: string) => <span key={r} className="chip">{r}</span>)} {u.blocked && <span className="chip bg-coral text-white">{t('Bloqué')}</span>}</Grow>
   <Btn onClick={() => act(`/admin/users/${u.id}`, 'POST', { blocked: !u.blocked })}>{u.blocked ? 'Débloquer' : 'Bloquer'}</Btn>

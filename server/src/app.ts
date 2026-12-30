@@ -13,12 +13,14 @@ import { customerRoutes } from './customer.ts';
 import { paymentRoutes } from './payments.ts';
 import { merchantRoutes } from './merchant.ts';
 import { adminRoutes } from './admin.ts';
+import { translation } from './translate.ts';
 import { chatRoutes } from './chat.ts';
 import { disputeRoutes } from './disputes.ts';
 
 export async function buildApp(config: Config, db: Db) {
   const app = Fastify({ logger: config.NODE_ENV === 'production', trustProxy: (_address: string, hop: number) => hop < 1, bodyLimit: 100_000 });
   const ctx: Ctx = { config, db, pi: piClient(config) };
+  translation(app, ctx);
   // Désactivés par défaut : ils gênaient le SDK Pi dans Pi Browser. STRICT_HEADERS=1 les réactive.
   if (config.STRICT_HEADERS === '1') await app.register(helmet, {
     crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: false, crossOriginResourcePolicy: false, frameguard: false,

@@ -21,7 +21,7 @@ const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
     {items.map(s => <Link key={s.slug} to={quote ? `/chat/${s.slug}?devis=1` : `/store/${s.slug}`} className="card flex items-center gap-3 transition hover:shadow-md">
       {s.logo_url ? <img src={s.logo_url} alt="" className="size-14 rounded-2xl object-cover" /> : <span className="grid size-14 place-items-center rounded-2xl bg-ink font-display text-2xl text-cream">{s.name[0]}</span>}
-      <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{s.city}, {s.country}</span><Verified v={s.verification} /></span></Link>)}
+      <span className="min-w-0"><strong className="block truncate">{s.name}</strong><span className="block text-xs text-ink/60">{t(s.city)}, {t(s.country)}</span><Verified v={s.verification} /></span></Link>)}
   </div>
 );
 /** Pictogrammes en relief des raccourcis, sur une grille de 32. */
@@ -48,6 +48,19 @@ const ICON: Record<string, ReactNode> = {
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
+/** Bouton flottant vers l'assistance : il s'efface pendant le défilement et revient à l'arrêt. */
+function HelpButton() {
+  const [moving, setMoving] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const onScroll = () => { setMoving(true); clearTimeout(timer); timer = setTimeout(() => setMoving(false), 600); };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); clearTimeout(timer); };
+  }, []);
+  return <Link to="/assistance" className={`fixed right-2 top-[238px] z-30 flex items-center gap-1.5 rounded-full bg-[#ff007f] py-0.5 pl-0.5 pr-2.5 text-[11px] font-bold text-white shadow-md transition-all duration-300 ${moving ? 'pointer-events-none translate-x-24 opacity-0' : ''}`}>
+    <span className="grid size-6 place-items-center rounded-full bg-white text-[#ff007f]"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM18 19c0 1.500-2 2.500-5 2.500" /></svg></span>{t('Aide')}</Link>;
+}
+
 export function Home() {
   const [ids] = useState(favorites);
   const fav = useApi<any>(ids.length ? `/products?ids=${ids.join(',')}` : null).data;
@@ -66,9 +79,7 @@ export function Home() {
           <span className="block size-[108px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
           <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong></Link>)}</div>
       </section>}
-      {/* Bouton flottant vers l'assistance. */}
-      <Link to="/assistance" className="fixed right-0 top-[196px] z-30 flex items-center gap-2 rounded-l-full bg-promo py-1 pl-1 pr-3 text-[13px] font-bold text-white shadow-lg">
-        <span className="grid size-8 place-items-center rounded-full bg-white text-promo"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM18 19c0 1.500-2 2.500-5 2.500" /></svg></span>{t('Aide')}</Link>
+      <HelpButton />
       <State data={all.data} error={all.error}>{() => {
         const rest: Card[] = all.data.items.filter((p: Card) => !mine.some(m => m.id === p.id));
         return (rest.length > 0 || !mine.length) && <section className="mx-2 rounded-xl bg-white px-2 py-2 shadow-sm shadow-[#ffe1ec]/50">
@@ -180,10 +191,10 @@ export function Product() {
           {p.variants.some((x: any) => x.label) && <div className="flex flex-wrap gap-2">{p.variants.filter((x: any) => x.label).map((x: any) => <button key={x.id} onClick={() => setVariant(x.id)} className={x.id === v.id ? 'btn !py-1.5' : 'btn-soft !py-1.5'}>{x.label}</button>)}</div>}
           <Link to={`/store/${p.store_slug}`} className="card flex items-center gap-3">
             {p.logo_url ? <img src={p.logo_url} alt="" className="size-12 rounded-xl object-cover" /> : <span className="grid size-12 place-items-center rounded-xl bg-ink font-bold text-cream">{p.store_name[0]}</span>}
-            <span className="min-w-0 flex-1"><strong className="block truncate">{p.store_name}</strong><span className="block text-xs text-ink/60">{p.city}, {p.country}</span><Verified v={p.verification} /></span><span>›</span>
+            <span className="min-w-0 flex-1"><strong className="block truncate">{p.store_name}</strong><span className="block text-xs text-ink/60">{t(p.city)}, {t(p.country)}</span><Verified v={p.verification} /></span><span>›</span>
           </Link>
           <div className="card space-y-1 text-sm"><h3 className="text-lg">{t('Zones de livraison')}</h3>
-            {zonesOf(p).map((z, i) => <p key={i} className="flex justify-between gap-3"><span>{z.city ? `${z.city}, ` : ''}{z.country}{z.delay && ` · ${z.delay}`}</span><strong className="shrink-0">{pi(z.fee)}</strong></p>)}
+            {zonesOf(p).map((z, i) => <p key={i} className="flex justify-between gap-3"><span>{z.city ? `${t(z.city)}, ` : ''}{t(z.country)}{z.delay && ` · ${z.delay}`}</span><strong className="shrink-0">{pi(z.fee)}</strong></p>)}
             <p className="whitespace-pre-line pt-1 text-ink/60">{p.delivery_terms || p.shipping_policy}</p><p className="whitespace-pre-line text-ink/60">{p.return_policy}</p></div>
           <div className="card space-y-2 text-sm">
             <p className="whitespace-pre-line">{p.description}</p>
@@ -237,7 +248,7 @@ export function Store() {
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           {s.logo_url ? <img src={s.logo_url} alt="" className="size-14 rounded-2xl object-cover" /> : <span className="grid size-14 place-items-center rounded-2xl bg-ink font-display text-2xl text-cream">{s.name[0]}</span>}
-          <div className="min-w-0 flex-1"><h1 className="truncate text-2xl">{s.name}</h1><p className="text-xs text-ink/60">{s.city}, {s.country}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>
+          <div className="min-w-0 flex-1"><h1 className="truncate text-2xl">{s.name}</h1><p className="text-xs text-ink/60">{t(s.city)}, {t(s.country)}{s.rating && ` · ★ ${Number(s.rating).toFixed(1)}`}</p><Verified v={s.verification} /></div>
           {me?.store?.slug !== s.slug && <Link className="btn-soft !px-3 !py-2" to={`/chat/${s.slug}`}>💬 {t('Discuter')}</Link>}
         </div>
         {chosen && chosen.store_slug === slug && <Link to={`/product/${chosen.id}`} className="block overflow-hidden rounded-xl ring-2 ring-gold">
@@ -249,7 +260,7 @@ export function Store() {
           : items && !chosen && <Empty>{t('Aucun produit publié.')}</Empty>}
         {s.description && <p className="text-sm">{s.description}</p>}
         <div className="card space-y-2 text-sm">
-          <div><strong>{t('Zones de livraison')}</strong>{zonesOf({ ...s, shipping_fee: 0 }).map((z, i) => <p key={i}>{z.city ? `${z.city}, ` : ''}{z.country}{z.delay && ` · ${z.delay}`}{s.delivery_zones.length > 0 && ` · ${pi(z.fee)}`}</p>)}</div>
+          <div><strong>{t('Zones de livraison')}</strong>{zonesOf({ ...s, shipping_fee: 0 }).map((z, i) => <p key={i}>{z.city ? `${t(z.city)}, ` : ''}{t(z.country)}{z.delay && ` · ${z.delay}`}{s.delivery_zones.length > 0 && ` · ${pi(z.fee)}`}</p>)}</div>
           {[['À propos', s.about], ['Adresse', s.address], ['Contact', s.contact], ['Politique de livraison', s.shipping_policy], ['Politique de retour', s.return_policy]].filter(([, v]) => v).map(([k, v]) => <div key={k}><strong>{t(k)}</strong><p className="whitespace-pre-line">{v}</p></div>)}</div>
       </div>
     )}</State>
