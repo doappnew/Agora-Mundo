@@ -24,10 +24,10 @@ const StoreRow = ({ items, quote }: { items: any[]; quote?: boolean }) => (
 );
 /** Petits pictogrammes colorés des raccourcis. */
 const ICON: Record<string, ReactNode> = {
-  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#c40000" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffc9c9" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff3030" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#ff0000" /></>,
-  quote: <><circle cx="11" cy="13" r="9" fill="#ff0000" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#c40000" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
-  sell: <><path d="M4 10v11h16V10" fill="#ff3030" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#c40000" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
-  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#ff0000" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffc9c9" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
+  cats: <><rect x="3" y="3" width="8" height="8" rx="1.5" fill="#d6006b" /><rect x="13" y="3" width="8" height="8" rx="1.5" fill="#ffcce5" /><rect x="3" y="13" width="8" height="8" rx="1.5" fill="#ff4da6" /><rect x="13" y="13" width="8" height="8" rx="1.5" fill="#ff007f" /></>,
+  quote: <><circle cx="11" cy="13" r="9" fill="#ff007f" /><circle cx="11" cy="13" r="5.500" fill="#fff" /><circle cx="11" cy="13" r="2.500" fill="#d6006b" /><path d="M11 13 21 3" stroke="#ffc21f" strokeWidth="2.500" strokeLinecap="round" /></>,
+  sell: <><path d="M4 10v11h16V10" fill="#ff4da6" /><path d="M2.500 10 5 3h14l2.500 7z" fill="#d6006b" /><rect x="9.500" y="14" width="5" height="7" fill="#fff" /></>,
+  box: <><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500z" fill="#ff007f" /><path d="m3 7.500 9 4.500 9-4.500-9-4.500z" fill="#ffcce5" /><path d="M12 12v9" stroke="#fff" strokeWidth="1.500" /></>,
 };
 const SHORTCUTS: [string, string, string][] = [['cats', 'Explorer par catégories', '/markets'], ['quote', 'Demander un devis', '/stores?devis=1'], ['sell', 'Vendre sur Agora Mundo', '/become-merchant'], ['box', 'Suivre mes commandes', '/orders']];
 
@@ -56,8 +56,8 @@ export function Home() {
             <Link to="/search?sort=popular" className="mb-2 flex items-center justify-between"><span><h2 className="text-base leading-tight">{t(promo ? 'Offres promotionnelles' : 'Produits populaires')}</h2><span className="text-[11px] text-ink/60">{t('Prix en Pi, fixés par les boutiques')}</span></span><span className="text-2xl" aria-label={t('Tout voir')}>→</span></Link>
             <div className="no-scrollbar -mx-3 flex gap-1 overflow-x-auto px-3">{row.map(p => <Link key={p.id} to={`/store/${p.store_slug}?produit=${p.id}`} className="w-[136px] shrink-0">
               <span className="block size-[136px] overflow-hidden rounded bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
-              <strong className="mt-1.5 block truncate text-[13px]">{pi(p.promo_price ?? p.price)}</strong>
-              <span className="block truncate text-[11px] text-ink/60">{t('Min. : 1 pièce')}</span></Link>)}</div>
+              <strong className="mt-1 block truncate text-[12px] leading-tight">{pi(p.promo_price ?? p.price)}</strong>
+              <span className="block truncate text-[10px] leading-tight text-ink/60">{t('Min. : 1 pièce')}</span></Link>)}</div>
           </section>}
           {data.recent.length > 1 && <div className="mx-2 grid grid-cols-2 gap-2 rounded-xl bg-white px-3 py-3 shadow-sm shadow-[#ffe1ec]/50">
             <Tile title="Nouveautés" items={data.recent} to="/search?sort=new" shine="shine-gold" />

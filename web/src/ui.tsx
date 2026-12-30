@@ -43,13 +43,11 @@ export function ProductCard({ p, to = `/store/${p.store_slug}?produit=${p.id}` }
     <article className="min-w-0 overflow-hidden rounded-lg bg-white">
       <Link to={to} className="block">
         <span className="block aspect-square overflow-hidden rounded-lg bg-cream">{p.image && <img src={p.image} alt={p.title} loading="lazy" className="size-full object-cover" />}</span>
-        <span className="block space-y-0.5 px-0.5 pb-2 pt-1.5">
-          <span className="line-clamp-2 text-[13px] leading-snug">{p.title}</span>
-          {p.rating_count > 0 && <span className="block text-[11px] text-ink/60">★ {Number(p.rating).toFixed(1)} ({p.rating_count})</span>}
-          {off > 0 && <span className="block text-[11px] font-bold text-coral">{t('Promo')} −{off} %</span>}
-          <span className="flex flex-wrap items-baseline gap-x-1.5"><strong className="text-[15px]">{pi(price)}</strong>{p.promo_price && <s className="text-[11px] text-ink/40">{pi(p.price)}</s>}</span>
-          <span className="block text-[11px] text-ink/60">{p.stock < 1 ? t('Épuisé') : t('Min. : 1 pièce')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</span>
-          <span className="block truncate text-[11px] text-ink/50">{p.verification === 'verified' && <strong className="text-leaf">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
+        <span className="block px-0.5 pb-1 pt-1 leading-[1.25]">
+          <span className="line-clamp-2 text-[12px]">{p.title}</span>
+          <span className="flex flex-wrap items-baseline gap-x-1"><strong className="text-[13.5px]">{pi(price)}</strong>{p.promo_price && <s className="text-[10px] text-ink/40">{pi(p.price)}</s>}{off > 0 && <span className="text-[10px] font-bold text-coral">{t('Promo')} −{off} %</span>}</span>
+          <span className="block text-[10px] text-ink/60">{p.rating_count > 0 && `★ ${Number(p.rating).toFixed(1)} (${p.rating_count}) · `}{p.stock < 1 ? t('Épuisé') : t('Min. : 1 pièce')}{p.sales > 0 && ` · ${p.sales} ${t('vendu(s)')}`}</span>
+          <span className="block truncate text-[10px] text-ink/50">{p.verification === 'verified' && <strong className="text-leaf">✓ {t('Vérifiée')} · </strong>}{p.store_name} · {p.country}</span>
         </span>
       </Link>
     </article>
