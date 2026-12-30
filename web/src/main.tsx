@@ -15,6 +15,15 @@ import { Become, Merchant } from './pages/merchant.tsx';
 import { Chat } from './pages/chat.tsx';
 import { Admin } from './pages/admin.tsx';
 
+/** La bande dorée du logo : elle part sous le sac et remonte en soulignant le nom. */
+const Ribbon = () => (
+  <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[7px] left-[6px] h-[15px] w-[calc(100%-6px)]" aria-hidden="true">
+    <defs><linearGradient id="bande-or" x1="0" x2="1"><stop offset="0" stopColor="#b87a0c" /><stop offset=".35" stopColor="#f6c94f" /><stop offset=".6" stopColor="#d49a1c" /><stop offset=".85" stopColor="#ffdc7a" /><stop offset="1" stopColor="#c8890f" /></linearGradient></defs>
+    <path d="M0 8C7 14 22 14 40 12C62 10 84 7 100 1C88 10 64 14 40 14C20 14.500 5 13.500 0 8Z" fill="url(#bande-or)" />
+    <path d="M6 11.500C16 13.500 28 12.800 42 11.800C62 10.300 82 7.500 97 2.800" fill="none" stroke="#fff0b8" strokeWidth=".7" vectorEffect="non-scaling-stroke" />
+  </svg>
+);
+
 function Menu() {
   const { me, logout } = useSession();
   const { pathname } = useLocation();
@@ -65,7 +74,8 @@ function Layout() {
       <header className="sticky top-0 z-40 bg-white text-ink shadow-md shadow-[#ffe1ec]/40">
         <div className="group mx-auto flex h-[52px] max-w-7xl items-center gap-2 border-b border-sand bg-gradient-to-r from-[#fff6fa] via-[#fffbfd] to-[#f5fbff] pl-3 pr-1">
           {detail && <button className="max-w-10 shrink-0 pr-1 text-3xl leading-none transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0" aria-label={t('Retour')} onClick={() => history.length > 1 ? nav(-1) : nav('/')}>‹</button>}
-          <Link to="/" aria-label="Agora Mundo" className="flex max-w-48 shrink-0 items-center gap-1 whitespace-nowrap transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Logo className="size-7" /><span className={`wordmark text-[16px] ${detail ? 'hidden md:inline' : ''}`}><span className="text-[#0b2a6f]">Agora</span> <span className="wordmark-rose">Mundo</span></span></Link>
+          <Link to="/" aria-label="Agora Mundo" className="relative flex max-w-48 shrink-0 items-center gap-1 whitespace-nowrap transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Logo className="size-7" /><span className={`wordmark text-[16px] ${detail ? 'hidden md:inline' : ''}`}><span className="text-[#0b2a6f]">Agora</span> <span className="wordmark-rose">Mundo</span></span>
+            {!detail && <Ribbon />}</Link>
           <div className="min-w-0 flex-1"><Search /></div>
           <Link to="/cart" className="hidden size-10 place-items-center rounded-full text-xl hover:bg-sand md:grid" aria-label={t('Panier')}>🛒</Link>
           <div className="max-w-12 shrink-0 transition-all duration-300 group-has-[input:focus]:max-w-0 group-has-[input:focus]:overflow-hidden group-has-[input:focus]:opacity-0"><Menu /></div>
