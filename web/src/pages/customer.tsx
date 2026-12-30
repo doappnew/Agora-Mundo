@@ -1,4 +1,5 @@
 import { Dispute } from '../dispute.tsx';
+import { InviteCard } from '../invite.tsx';
 import { TestReceive } from '../test-receive.tsx';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -114,6 +115,7 @@ function AccountView() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-2xl">{t('Mon compte')} · @{me!.username}</h1>
       <TestReceive />
+      <InviteCard />
       <nav className="-mx-4 border-y border-sand bg-white md:mx-0 md:rounded-2xl md:border">
         <Row icon="orders" label="Gérer les commandes" to="/orders" />
         <Row icon="chat" label="Messages" to="/messages" />
