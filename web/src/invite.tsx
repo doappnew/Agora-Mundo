@@ -1,5 +1,5 @@
 /** Invitation de vendeurs par lien (essai sur Testnet). Retirable : ce fichier et ses deux imports. */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from './api.tsx';
 import { Logo } from './art.tsx';
@@ -55,6 +55,29 @@ export function Invite() {
         </>}
         <button className={inside ? 'btn-hot !py-3.5 !text-base' : 'text-sm underline'} onClick={() => navigate('/become-merchant')}>{inside ? t('Créer ma boutique') : t('Je suis déjà dans Pi Browser')}</button>
       </main>
+    </div>
+  );
+}
+
+/** Affiché une seule fois, quand la boutique du vendeur vient d'être validée. */
+export function Congrats() {
+  const { me } = useSession();
+  const [closed, setClosed] = useState(false);
+  const store = me?.store;
+  const key = `bravo-${store?.slug}`;
+  const seen = () => { try { return !!localStorage.getItem(key); } catch { return false; } };
+  if (!store || store.verification !== 'verified' || closed || seen()) return null;
+  const close = () => { try { localStorage.setItem(key, '1'); } catch { /* fermé pour cette visite */ } setClosed(true); };
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink/60 p-4">
+      <div role="dialog" aria-modal="true" aria-label={t('Félicitations !')} className="w-full max-w-md space-y-3 rounded-3xl bg-cream p-5 text-center">
+        <p className="text-4xl">🎉</p>
+        <h2 className="text-2xl">{t('Félicitations !')}</h2>
+        <p className="text-sm">{t('Votre boutique a été créée avec succès.')} <b>{store.name}</b></p>
+        <p className="text-sm text-muted">{t('Invitez un ami à créer lui aussi sa boutique :')}</p>
+        <div className="text-left"><InviteCard /></div>
+        <button className="btn-hot w-full !py-3" onClick={close}>{t('Fermer')}</button>
+      </div>
     </div>
   );
 }

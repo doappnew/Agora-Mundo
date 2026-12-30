@@ -590,5 +590,10 @@
  "Ouvrir dans Pi Browser": "Open in Pi Browser",
  "Rien ne s’ouvre ? Copiez le lien et collez-le dans Pi Browser.": "Nothing opens? Copy the link and paste it into Pi Browser.",
  "Créer ma boutique": "Create my shop",
- "Je suis déjà dans Pi Browser": "I am already in Pi Browser"
+ "Je suis déjà dans Pi Browser": "I am already in Pi Browser",
+ "Félicitations !": "Congratulations!",
+ "Votre boutique a été créée avec succès.": "Your shop has been created successfully.",
+ "Invitez un ami à créer lui aussi sa boutique :": "Invite a friend to open their own shop:",
+ "Fermer": "Close",
+ "Félicitations ! Votre boutique a été créée avec succès": "Congratulations! Your shop has been created successfully"
 }
