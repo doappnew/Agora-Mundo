@@ -17,5 +17,3 @@ services:
       - { key: APP_WALLET_ADDRESS, sync: false }
       - { key: APP_WALLET_SEED, sync: false }
       - { key: PI_VALIDATION_KEY, sync: false }
-      - { key: TEST_RECEIVE_ENABLED, sync: false }
-      - { key: WALLET_PRIVATE_SEED, sync: false }
