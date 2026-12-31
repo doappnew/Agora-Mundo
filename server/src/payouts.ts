@@ -143,8 +143,11 @@ async function settle(ctx: Ctx, job: any) {
 
 /** Avance d'un reversement. Un verrou en base empêche deux exécutions simultanées. */
 export async function runPayouts(ctx: Ctx) {
-  const key = payoutKey(ctx.config.APP_WALLET_SEED, ctx.config.APP_WALLET_ADDRESS);
-  if (!key || ctx.config.PI_HORIZON_URL.includes('mainnet')) return; // Testnet seulement
+  // Sur Mainnet, le portefeuille de sortie doit être déclaré explicitement ; sinon l'administration verse.
+  const { APP_WALLET_SEED, APP_OUTGOING_ADDRESS, APP_WALLET_ADDRESS } = ctx.config;
+  if (onMainnet(ctx) && !APP_OUTGOING_ADDRESS) return;
+  const key = payoutKey(APP_WALLET_SEED, APP_OUTGOING_ADDRESS || APP_WALLET_ADDRESS);
+  if (!key) return;
   await ctx.db.tx(async q => {
     const [{ locked }] = await q('select pg_try_advisory_xact_lock(727001) locked');
     if (!locked) return;
