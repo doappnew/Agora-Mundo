@@ -77,7 +77,7 @@ describe('parcours complet', () => {
     expect((await call(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-zoe' })).status).toBe(400);
   });
   it('permet de relancer un inscrit qui n’a pas envoyé sa boutique, une fois par jour', async () => {
-    tokens.lea = (await ok(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-lea', privacyVersion: 1 })).token;
+    tokens.lea = (await ok(null, 'POST', '/api/auth/pi', { accessToken: 'test-token-lea', privacyVersion: 2 })).token;
     await payWithPi('lea', await ok('lea', 'POST', '/api/merchant/subscribe', { acceptTerms: true }));
     const [waiting] = await ok('admin', 'GET', '/api/admin/stores-incomplete');
     expect(waiting.username).toBe('lea');
