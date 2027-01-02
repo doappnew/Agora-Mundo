@@ -104,6 +104,7 @@ function OrderList() {
           {s.signedAt && <span className="text-xs font-bold text-leaf">✍ {t('Accusé de réception signé le')} {moment(s.signedAt)}</span>}
           {['paid', 'preparing', 'shipped', 'out_for_delivery'].includes(s.status) && <button className="btn-soft !py-1.5" onClick={() => { const reason = prompt(t('Décrivez le problème (10 caractères minimum)')); if (reason) run(() => api(`/orders/parts/${s.id}/dispute`, 'POST', { reason }), t('Litige ouvert')).then(reload); }}>{t('Signaler un problème')}</button>}
         </div>
+        {['paid', 'preparing'].includes(s.status) && <p className="mt-3 rounded-xl bg-white p-3 text-xs">🔒 {t('Votre argent est protégé. Dès que le vendeur aura expédié le colis, le bouton « Signer l’accusé de réception » apparaîtra ici.')}</p>}
         {['shipped', 'out_for_delivery'].includes(s.status) && <Receipt id={s.id} done={reload} />}
       </div>)}
     </div>)}</> : <Empty>{t('Aucune commande pour le moment.')}</Empty>}</State>
